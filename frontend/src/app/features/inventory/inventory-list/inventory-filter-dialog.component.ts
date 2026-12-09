@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { ITEM_CATEGORIES, ITEM_CATEGORY_LABELS, ItemCategory, ItemRarity } from '../../../core/models/inventory.model';
+import { ITEM_CATEGORIES, ITEM_CATEGORY_OPTION_LABELS, ITEM_RARITY_LABELS, ItemCategory, ItemRarity } from '../../../core/models/inventory.model';
 
 export interface InventoryFilters {
   categories: Set<ItemCategory>;
@@ -30,7 +30,7 @@ export interface InventoryFilters {
         <div class="options">
           @for (rarity of data.rarityOptions; track rarity) {
             <mat-checkbox [checked]="draft.rarities.has(rarity)"
-              (change)="toggle(draft.rarities, rarity, $event.checked)">{{ data.rarityLabels[rarity] }}</mat-checkbox>
+              (change)="toggle(draft.rarities, rarity, $event.checked)">{{ rarityLabels[rarity] }}</mat-checkbox>
           }
         </div>
       </fieldset>
@@ -60,10 +60,10 @@ export class InventoryFilterDialogComponent {
     filters: InventoryFilters;
     showAttunement: boolean;
     rarityOptions: ItemRarity[];
-    rarityLabels: Record<ItemRarity, string>;
   }>(MAT_DIALOG_DATA);
   readonly categories = ITEM_CATEGORIES;
-  readonly categoryLabels = ITEM_CATEGORY_LABELS;
+  readonly categoryLabels = ITEM_CATEGORY_OPTION_LABELS;
+  readonly rarityLabels = ITEM_RARITY_LABELS;
   draft: InventoryFilters = {
     categories: new Set(this.data.filters.categories),
     rarities: new Set(this.data.filters.rarities),

@@ -25,7 +25,6 @@ import {
   ItemType,
   ItemRarity,
   ItemCategory,
-  ITEM_RARITY_LABELS,
   ITEM_CATEGORY_LABELS,
   RARITY_COLORS,
 } from '../../../core/models/inventory.model';
@@ -222,7 +221,6 @@ export class InventoryListComponent implements OnInit {
   protected readonly rawConsumableCount = computed(() => this.allItems().filter(i => i.itemType === 'CONSUMABLE' && i.quantity > 0).length);
 
 
-  readonly rarityLabels = ITEM_RARITY_LABELS;
   readonly categoryLabels = ITEM_CATEGORY_LABELS;
   readonly rarityColors = RARITY_COLORS;
 
@@ -240,7 +238,6 @@ export class InventoryListComponent implements OnInit {
         },
         showAttunement: this.activeTab() === 0,
         rarityOptions: this.RARITY_OPTIONS,
-        rarityLabels: this.RARITY_SHORT_LABELS,
       },
     }).afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(filters => {
       if (!filters || this.characterId !== characterId || this.historyView()) return;
@@ -522,7 +519,4 @@ export class InventoryListComponent implements OnInit {
     return item.rarity ? this.rarityColors[item.rarity] : 'var(--rarity-common)';
   }
 
-  protected getRarityLabel(item: InventoryItem): string {
-    return item.rarity ? this.rarityLabels[item.rarity] : '—';
-  }
 }

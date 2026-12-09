@@ -339,8 +339,8 @@ for (const theme of ['light', 'dark']) {
               await trigger.focus();
               await page.keyboard.press('Enter');
               const dialog = page.getByRole('dialog', { name: '篩選倉庫' });
-              const rarity = dialog.getByRole('checkbox', { name: '非普通', exact: true });
-              const scroll = dialog.getByRole('checkbox', { name: '卷軸', exact: true });
+              const rarity = dialog.getByRole('checkbox', { name: '非普通 (Uncommon)', exact: true });
+              const scroll = dialog.getByRole('checkbox', { name: '卷軸 (Scroll)', exact: true });
               await rarity.check();
               await scroll.check();
               await page.keyboard.press('Escape');

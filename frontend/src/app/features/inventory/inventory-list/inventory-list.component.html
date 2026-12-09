@@ -79,7 +79,7 @@
       <div class="row-center-tags">
         @if (item.rarity) {
         <span class="rarity-pill" [class]="'rarity-' + item.rarity.toLowerCase().replace('_', '-')">
-          {{ rarityLabels[item.rarity] }}
+          {{ RARITY_SHORT_LABELS[item.rarity] }}
         </span>
         }
         @if (item.itemCategory) {
@@ -184,7 +184,7 @@
       <div class="row-center-tags">
         @if (item.rarity) {
         <span class="rarity-pill" [class]="'rarity-' + item.rarity.toLowerCase().replace('_', '-')">
-          {{ rarityLabels[item.rarity] }}
+          {{ RARITY_SHORT_LABELS[item.rarity] }}
         </span>
         }
         @if (item.isSoulCoin) { <span class="category-pill">靈魂幣</span> }
