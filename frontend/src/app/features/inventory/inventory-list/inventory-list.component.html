@@ -19,11 +19,14 @@
   } @else {
   <!-- Tabs -->
   <mat-tab-group [selectedIndex]="activeTab()" (selectedIndexChange)="activeTab.set($event)" animationDuration="150ms"
+    [fitInkBarToContent]="true" [disablePagination]="true" aria-label="倉庫分類"
     class="inventory-sub-tabs">
     <mat-tab>
       <ng-template mat-tab-label>
-        <svg lucideSparkles [size]="18" class="tab-icon"></svg>
-        <span class="inventory-tab-label">永久性魔法物品@if (hasLoaded() && !isLoading()) { <span class="inventory-tab-count">（{{ rawPermanentCount() }}）</span> }</span>
+        <span class="inventory-tab-content">
+          <svg lucideSparkles [size]="24" aria-hidden="true"></svg>
+          <span class="inventory-tab-label">永久性魔法物品@if (hasLoaded() && !isLoading()) { <span class="inventory-tab-count">（{{ rawPermanentCount() }}）</span> }</span>
+        </span>
       </ng-template>
       <ng-template matTabContent>
         <ng-container *ngTemplateOutlet="inventoryTools" />
@@ -120,8 +123,10 @@
     </mat-tab>
     <mat-tab>
       <ng-template mat-tab-label>
-        <svg lucideFlaskConical [size]="18" class="tab-icon"></svg>
-        <span class="inventory-tab-label">消耗品@if (hasLoaded() && !isLoading()) { <span class="inventory-tab-count">（{{ rawConsumableCount() }}）</span> }</span>
+        <span class="inventory-tab-content">
+          <svg lucideFlaskConical [size]="24" aria-hidden="true"></svg>
+          <span class="inventory-tab-label">消耗品@if (hasLoaded() && !isLoading()) { <span class="inventory-tab-count">（{{ rawConsumableCount() }}）</span> }</span>
+        </span>
       </ng-template>
       <ng-template matTabContent>
         <ng-container *ngTemplateOutlet="inventoryTools" />
@@ -235,37 +240,35 @@
       }
     </div>
 
-      <button mat-stroked-button type="button" class="mobile-filter-toggle" (click)="filtersExpanded.set(!filtersExpanded())"
-        [attr.aria-expanded]="filtersExpanded()" aria-controls="inventory-filter-options"
-        [attr.aria-label]="(filtersExpanded() ? '收合篩選' : '展開篩選') + '，已選 ' + activeFilterCount() + ' 項'">
-        篩選@if (activeFilterCount() > 0) { ({{ activeFilterCount() }}) }
-      </button>
     </div>
 
-    <!-- 篩選 Chips 列 -->
-    <div class="filter-chips-row" id="inventory-filter-options" [class.mobile-filter-collapsed]="!filtersExpanded()">
-      <!-- 稀有度 Chips -->
-      @for (rarity of RARITY_OPTIONS; track rarity) {
-      <button type="button" class="filter-chip" [class.filter-chip--active]="isRaritySelected(rarity)"
-        [style.--chip-color]="rarityColors[rarity]" (click)="toggleRarityFilter(rarity)"
-        [attr.aria-pressed]="isRaritySelected(rarity)">
-        {{ RARITY_SHORT_LABELS[rarity] }}
+    <div class="filter-chips-row">
+      <button #filterTrigger mat-stroked-button type="button" class="inventory-filter-trigger"
+        aria-haspopup="dialog" (click)="openFilters()">
+        篩選@if (activeFilterCount() > 0) { ({{ activeFilterCount() }}) }
+      </button>
+      @for (category of selectedCategories(); track category) {
+      <button type="button" class="filter-chip filter-chip--active"
+        (click)="removeCategory(category); filterTrigger.focus()"
+        [attr.aria-label]="'移除條件：' + categoryLabels[category]">
+        {{ categoryLabels[category] }} <svg lucideX [size]="13" aria-hidden="true"></svg>
       </button>
       }
-
-      <!-- 需同調篩選 Chip -->
-      @if (activeTab() === 0) {
-      <button type="button" class="filter-chip filter-chip--attune" [class.filter-chip--active]="filterAttunementOnly()"
-        (click)="toggleAttunementFilter()" [attr.aria-pressed]="filterAttunementOnly()">
-        <svg lucideInfinity [size]="13" class="chip-icon"></svg>
-        需同調
+      @for (rarity of selectedRarities(); track rarity) {
+      <button type="button" class="filter-chip filter-chip--active" [style.--chip-color]="rarityColors[rarity]"
+        (click)="toggleRarityFilter(rarity); filterTrigger.focus()" [attr.aria-label]="'移除條件：' + RARITY_SHORT_LABELS[rarity]">
+        {{ RARITY_SHORT_LABELS[rarity] }} <svg lucideX [size]="13" aria-hidden="true"></svg>
       </button>
       }
-
-      <!-- 清除所有篩選 -->
-      @if (hasActiveFilters()) {
-      <button type="button" class="filter-chip-clear" (click)="clearAllFilters()">
-        <svg lucideX [size]="13"></svg>
+      @if (showAttunementFilter()) {
+      <button type="button" class="filter-chip filter-chip--active filter-chip--attune"
+        (click)="toggleAttunementFilter(); filterTrigger.focus()" aria-label="移除條件：需同調">
+        需同調 <svg lucideX [size]="13" aria-hidden="true"></svg>
+      </button>
+      }
+      @if (activeFilterCount() > 0) {
+      <button type="button" class="filter-chip-clear" (click)="clearAllFilters(); filterTrigger.focus()">
+        <svg lucideX [size]="13" aria-hidden="true"></svg>
         清除篩選
       </button>
       }

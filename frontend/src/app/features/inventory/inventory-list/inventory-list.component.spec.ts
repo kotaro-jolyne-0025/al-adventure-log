@@ -39,6 +39,46 @@ describe('Inventory delete recovery', () => {
 });
 
 describe('Inventory navigation', () => {
+  it('matches visible category labels in both lists and combines search with existing filters', () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
+      { provide: ActivatedRoute, useValue: { parent: { snapshot: { paramMap: convertToParamMap({ id: 'c' }) } } } },
+      { provide: Router, useValue: {} },
+      { provide: MatSnackBar, useValue: {} },
+      { provide: MatDialog, useValue: {} },
+      { provide: InventoryService, useValue: {} },
+    ] });
+    const component = TestBed.runInInjectionContext(() => new InventoryListComponent());
+    component['allItems'].set([
+      { id: 'p1', itemName: 'Moonlight', itemType: 'PERMANENT', itemCategory: 'STAFF', source: 'Crypt', rarity: 'RARE', requiresAttunement: true, quantity: 1 },
+      { id: 'p2', itemName: 'Twilight', itemType: 'PERMANENT', itemCategory: 'STAFF', rarity: 'UNCOMMON', quantity: 1 },
+      { id: 'p3', itemName: 'Dusk', itemType: 'PERMANENT', itemCategory: 'STAFF', rarity: 'RARE', quantity: 1 },
+      { id: 'c1', itemName: 'Sunrise', itemType: 'CONSUMABLE', itemCategory: 'SCROLL', quantity: 2 },
+      { id: 'c2', itemName: 'Antidote', itemType: 'CONSUMABLE', itemCategory: null, quantity: 1 },
+    ] as InventoryItem[]);
+
+    component['searchQuery'].set(' 法杖 ');
+    expect(component['permanentItems']().map(item => item.id).sort()).toEqual(['p1', 'p2', 'p3']);
+    component['selectedRarities'].set(new Set(['RARE']));
+    expect(component['permanentItems']().map(item => item.id).sort()).toEqual(['p1', 'p3']);
+    component['filterAttunementOnly'].set(true);
+    expect(component['permanentItems']().map(item => item.id)).toEqual(['p1']);
+    expect(component['rawPermanentCount']()).toBe(3);
+
+    component['selectedRarities'].set(new Set());
+    component['searchQuery'].set('卷軸');
+    expect(component['consumableItems']().map(item => item.id)).toEqual(['c1']);
+    component['selectedCategories'].set(new Set(['SCROLL', 'POTION']));
+    expect(component['consumableItems']().map(item => item.id)).toEqual(['c1']);
+    expect(component['rawConsumableCount']()).toBe(2);
+    component['selectedCategories'].set(new Set());
+    component['filterAttunementOnly'].set(false);
+    component['searchQuery'].set(' ANTIDOTE ');
+    expect(component['consumableItems']().map(item => item.id)).toEqual(['c2']);
+    component['searchQuery'].set(' CRYPT ');
+    expect(component['permanentItems']().map(item => item.id)).toEqual(['p1']);
+  });
+
   it('keeps two item categories, unfiltered counts, and list state when opening history', () => {
     const navigate = vi.fn();
     const queryParamMap = new BehaviorSubject(convertToParamMap({}));

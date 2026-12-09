@@ -176,6 +176,8 @@ for (const theme of ['light', 'dark']) {
             await page.getByRole('link', { name: /編輯物品/ }).first().click();
             await expect(page.locator('app-inventory-form form')).toBeVisible();
             await expect(page.locator('.character-bottom-nav, .character-top-nav')).toHaveCount(0);
+            // The originating click can land over a different field after navigation.
+            await page.mouse.move(0, 0);
           }
           await page.evaluate(() => document.fonts.ready);
           expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans TC"', '冒險紀錄'))).toBe(true);
@@ -274,6 +276,91 @@ for (const theme of ['light', 'dark']) {
                   expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(sortBox.y);
                 }
               });
+            }
+          }
+          if (screen.name === 'permanent' && !empty &&
+              [320, 360, 390, 600, 601, 1440].includes(width)) {
+            const tablist = host.getByRole('tablist', { name: '倉庫分類' });
+            const tabs = tablist.getByRole('tab');
+            const first = tabs.nth(0);
+            const second = tabs.nth(1);
+            await page.setViewportSize({ width: width === 390 ? 430 : width, height: 900 });
+            responses[`/api/characters/${character.id}/inventory`] = [
+              ...items, ...Array.from({ length: 121 }, (_, index) => ({ ...items[0], id: `extra-${index}` })),
+            ];
+            await page.reload();
+            await expect(first).toHaveAccessibleName(/永久性魔法物品.*123/);
+            const [left, right, row] = await Promise.all([
+              first.boundingBox(), second.boundingBox(), tablist.boundingBox(),
+            ]);
+            expect(left!.width).toBeCloseTo(row!.width / 2, 0);
+            expect(right!.width).toBeCloseTo(left!.width, 0);
+            expect(left!.height).toBe(right!.height);
+            expect(left!.height).toBeGreaterThanOrEqual(64);
+            await expect(first.locator('svg')).toHaveCSS('width', '24px');
+            const underline = first.locator('.mdc-tab-indicator__content--underline');
+            await expect(underline).toHaveCSS('border-top-width', '3px');
+            const [indicator, label] = await Promise.all([
+              underline.boundingBox(), first.locator('.inventory-tab-label').boundingBox(),
+            ]);
+            expect(indicator!.width).toBeCloseTo(label!.width, 0);
+            expect(indicator!.x + indicator!.width / 2).toBeCloseTo(left!.x + left!.width / 2, 0);
+            expect(await tablist.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+            await expect(host.locator('.mat-mdc-tab-header-pagination:visible')).toHaveCount(0);
+            await first.focus();
+            await page.keyboard.press('ArrowRight');
+            await expect(second).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(second).toHaveAttribute('aria-selected', 'true');
+            await first.click();
+            await expect(first).toHaveAttribute('aria-selected', 'true');
+            if (width === 320) {
+              await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+              expect((await first.boundingBox())!.height).toBeGreaterThan(64);
+              expect((await first.boundingBox())!.height).toBe((await second.boundingBox())!.height);
+              expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+                .toBeLessThanOrEqual(2);
+            }
+            if (width === 320 || width === 1440) {
+              const trigger = host.getByRole('button', { name: '篩選', exact: true });
+              await trigger.click();
+              const dialog = page.getByRole('dialog', { name: '篩選倉庫' });
+              await expect(dialog.getByRole('checkbox')).toHaveCount(16);
+              const box = (await dialog.boundingBox())!;
+              expect(box.x).toBeGreaterThanOrEqual(0);
+              expect(box.x + box.width).toBeLessThanOrEqual(width);
+              const content = dialog.locator('mat-dialog-content');
+              expect(await content.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+              await dialog.getByRole('button', { name: '取消' }).click();
+              await expect(trigger).toBeFocused();
+            }
+            if (width === 390) {
+              const trigger = host.getByRole('button', { name: /^篩選/ });
+              await trigger.focus();
+              await page.keyboard.press('Enter');
+              const dialog = page.getByRole('dialog', { name: '篩選倉庫' });
+              const rarity = dialog.getByRole('checkbox', { name: '非普通', exact: true });
+              const scroll = dialog.getByRole('checkbox', { name: '卷軸', exact: true });
+              await rarity.check();
+              await scroll.check();
+              await page.keyboard.press('Escape');
+              await expect(dialog).toBeHidden();
+              await expect(trigger).toBeFocused();
+              await trigger.click();
+              await expect(rarity).not.toBeChecked();
+              await expect(scroll).not.toBeChecked();
+              await rarity.check();
+              await scroll.check();
+              await dialog.getByRole('button', { name: '套用' }).click();
+              await expect(host.getByText('找不到符合的物品')).toBeVisible();
+              await host.getByRole('button', { name: '移除條件：卷軸' }).click();
+              await expect(host.getByText('找不到符合的物品')).toBeHidden();
+              await host.getByRole('combobox', { name: '選擇倉庫排序依據' }).selectOption('createdAt');
+              await host.getByRole('textbox', { name: '搜尋倉庫物品' }).fill('沒有這個物品');
+              await expect(host.getByText('找不到符合的物品')).toBeVisible();
+              await page.setViewportSize({ width: 601, height: 900 });
+              await expect(host.getByRole('button', { name: '移除條件：非普通' })).toBeVisible();
+              await expect(host.getByRole('combobox', { name: '選擇倉庫排序依據' })).toHaveValue('createdAt');
             }
           }
           expect(unexpected).toEqual([]);

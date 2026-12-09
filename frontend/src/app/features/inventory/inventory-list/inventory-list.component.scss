@@ -183,41 +183,32 @@
   margin-bottom: 16px;
 
   ::ng-deep .mat-mdc-tab {
-    @media (max-width: 600px) {
-      flex: 1 1 0;
+    flex: 1 1 0;
+    min-width: 0;
+    height: auto;
+    min-height: var(--mat-tab-container-height);
+    padding: 0 8px;
+
+    .mdc-tab__content,
+    .mdc-tab__text-label {
       min-width: 0;
-      height: auto;
-      min-height: 48px;
-      padding: 4px;
     }
   }
 
-  @media (min-width: 360px) and (max-width: 600px) {
-    &.mat-mdc-tab-group.mat-mdc-tab-group-stretch-tabs ::ng-deep .mat-mdc-tab:first-child {
-      flex-grow: 3;
-    }
-
-    &.mat-mdc-tab-group.mat-mdc-tab-group-stretch-tabs ::ng-deep .mat-mdc-tab:nth-child(2) {
-      flex-grow: 2;
-    }
+  .inventory-tab-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-block: 6px 8px;
   }
 
   .inventory-tab-label {
-    min-width: 0;
     white-space: normal;
     line-height: 1.35;
-    text-align: center;
   }
 
   .inventory-tab-count { display: inline-block; }
-
-  .tab-icon {
-    flex-shrink: 0;
-    margin-right: 6px;
-    display: inline-flex;
-    vertical-align: middle;
-  }
-
 }
 
 /* 🔍 搜尋 & 篩選面板 */
@@ -309,6 +300,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.inventory-filter-trigger {
+  min-height: 44px;
+
+  @media (min-width: 601px) {
+    height: 32px;
+    min-height: 32px;
+  }
 }
 
 .filter-chip,
