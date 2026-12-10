@@ -378,6 +378,40 @@ for (const theme of ['light', 'dark']) {
             await page.goBack();
             await expect(host).toBeVisible();
           }
+          if (screen.name === 'characters' && !empty && [320, 1440].includes(width)) {
+            const avatar = 'data:image/svg+xml,' + encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="navy"/></svg>'
+            );
+            const characterWithAvatar = { ...character, avatarUrl: avatar };
+            responses['/api/characters'] = [characterWithAvatar, { ...character, id: 'second', avatarUrl: '/missing-avatar.png' },
+              { ...character, id: 'third' }];
+            responses[`/api/characters/${character.id}`] = characterWithAvatar;
+            await page.route('**/missing-avatar.png', route => route.fulfill({ status: 404 }));
+            await page.reload();
+            const trigger = page.getByRole('button', { name: /^放大頭像/ });
+            await expect(trigger).toHaveCount(2);
+            await trigger.first().focus();
+            await page.keyboard.press('Enter');
+            const dialog = page.getByRole('dialog', { name: character.characterName });
+            const img = dialog.getByRole('img', { name: character.characterName });
+            await expect(img).toBeVisible();
+            const box = (await img.boundingBox())!;
+            expect(box.width).toBeLessThanOrEqual(300);
+            expect(box.width / box.height).toBeCloseTo(1.5, 1);
+            await page.keyboard.press('Escape');
+            await expect(dialog).toBeHidden();
+            await expect(trigger.first()).toBeFocused();
+            await trigger.nth(1).click();
+            await expect(dialog.getByRole('img')).toHaveCount(0);
+            await expect(dialog.locator('.fallback')).toBeVisible();
+            await dialog.getByRole('button', { name: '關閉' }).click();
+            await page.getByRole('link', { name: '查看角色：' + character.characterName }).first().click();
+            await expect(page).toHaveURL(/\/adventures$/);
+            await trigger.click();
+            await expect(img).toBeVisible();
+            await dialog.getByRole('button', { name: '關閉' }).click();
+            await expect(trigger).toBeFocused();
+          }
           expect(unexpected).toEqual([]);
         });
       }

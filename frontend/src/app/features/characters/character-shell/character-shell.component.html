@@ -16,8 +16,11 @@
       <div class="char-hero-top">
         <div class="hero-identity">
           <div class="char-avatar-hero">
-            @if (character()!.avatarUrl) {
-              <img [src]="character()!.avatarUrl" [alt]="character()!.characterName" class="char-hero-img" />
+            @if (character()!.avatarUrl; as avatarUrl) {
+              <app-avatar-preview [url]="avatarUrl" [name]="character()!.characterName"
+                [initial]="getInitial(character()!.characterName)">
+                <img [src]="avatarUrl" alt="" class="char-hero-img" />
+              </app-avatar-preview>
             } @else {
               <div class="char-hero-fallback">{{ getInitial(character()!.characterName) }}</div>
             }

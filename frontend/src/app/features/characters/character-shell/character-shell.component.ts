@@ -7,6 +7,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet, RouterLink } from '@angular/router';
 
 import { MatButtonModule } from '@angular/material/button';
+import { AvatarPreviewComponent } from '../avatar-preview/avatar-preview.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CharacterService } from '../../../core/services/character.service';
@@ -21,6 +22,7 @@ import { LucideCoins, LucideTent, LucideSparkles, LucideGhost, LucidePencil, Luc
   selector: 'app-character-shell',
   standalone: true,
   imports: [
+    AvatarPreviewComponent,
     CacheNoticeComponent,
     ReadErrorComponent,
     CommonModule,
