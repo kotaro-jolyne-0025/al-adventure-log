@@ -14,6 +14,7 @@ public class AdventureGainedItem {
     private String rarity;
     private InventoryItem.ItemCategory itemCategory;
     private Boolean requiresAttunement;
+    private String attunementClass;
     private Boolean isSoulCoin;
     private Integer quantity;
     private AcquisitionSource acquisitionSource;

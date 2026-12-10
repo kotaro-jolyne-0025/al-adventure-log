@@ -1,5 +1,9 @@
 # 冒險紀錄表Web版 — 資料庫 Schema
 
+## Migration 32（物品同調條件）
+
+`inventory_item` 與 `adventure_gained_item` 新增可空的 `attunement_class TEXT`。舊資料維持 NULL，既有 `requires_attunement` 保持原值。新欄位只適用於需同調的永久性魔法物品。倉庫直接編輯僅更正庫存，冒險戰利品更正同步仍存在的對應庫存。
+
 ## Migration 30（密碼變更撤銷登入）
 
 V30 在 `users` 新增 `token_version BIGINT NOT NULL DEFAULT 0`，以 `ADD COLUMN IF NOT EXISTS` 支援重複執行。共用密碼 UPDATE 同時執行 `token_version = token_version + 1`，與密碼重設及憑證消耗共用既有交易。JWT 帶入簽發時版本；每個帶 JWT 的請求以使用者主鍵檢查 `is_active = TRUE` 與版本相同，不讀取密碼雜湊或快取判斷。缺少版本的既有 JWT 僅在版本 0 時相容，重設後亦失效；一般 profile UPDATE 不更新版本。Google 登入清除密碼後重新讀取版本簽發憑證。新增欄位不改變現有 RLS 與表權限。

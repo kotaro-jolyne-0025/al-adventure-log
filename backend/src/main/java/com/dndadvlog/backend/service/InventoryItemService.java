@@ -105,10 +105,24 @@ public class InventoryItemService {
         item.setItemCategory(request.getItemCategory());
         item.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
         item.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        item.setAttunementClass(resolveAttunementClass(request.getItemType(), request.getRequiresAttunement(),
+                request.isAttunementClassSupplied(), request.getAttunementClass(), item.getAttunementClass()));
         item.setQuantity(request.getQuantity() != null ? request.getQuantity()
                 : item.getQuantity() != null ? item.getQuantity() : Integer.valueOf(1));
         item.setSource(request.getSource());
         item.setNotes(request.getNotes());
+    }
+
+    static String resolveAttunementClass(InventoryItem.ItemType type, Boolean requiresAttunement,
+                                        boolean supplied, String requested, String existing) {
+        String value = requested == null ? null : requested.strip();
+        if (type != InventoryItem.ItemType.PERMANENT || !Boolean.TRUE.equals(requiresAttunement)) {
+            if (value != null && !value.isEmpty()) {
+                throw new BusinessException("請求內容包含無效或不允許的欄位");
+            }
+            return null;
+        }
+        return supplied ? (value == null || value.isEmpty() ? null : value) : existing;
     }
 
     private static void validatePermanentQuantity(InventoryItemRequest request, InventoryItem existing) {
@@ -161,6 +175,7 @@ public class InventoryItemService {
         response.setItemCategory(item.getItemCategory());
         response.setIsSoulCoin(Boolean.TRUE.equals(item.getIsSoulCoin()));
         response.setRequiresAttunement(item.getRequiresAttunement());
+        response.setAttunementClass(item.getAttunementClass());
         response.setQuantity(item.getQuantity());
         response.setAcquisitionSource(item.getAcquisitionSource());
         response.setNeedsDetails(item.getNeedsDetails());

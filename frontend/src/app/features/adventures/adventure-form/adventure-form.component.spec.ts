@@ -185,7 +185,8 @@ describe('Adventure form complete loading', () => {
       form: { adventureName: '原草稿冒險', playDate: '2026-10-01' },
       levelUp: true,
       classes: [{ className: 'Wizard', level: 3 }],
-      magicItems: [{ itemName: '原草稿法杖', rarity: 'RARE', itemCategory: 'WAND', notes: '', requiresAttunement: true }],
+      magicItems: [{ itemName: '原草稿法杖', rarity: 'RARE', itemCategory: 'WAND', notes: '', requiresAttunement: true,
+        attunementClass: ' 能施法 ' }],
       consumables: [], awards: [{ awardName: '原草稿獎勵', description: '保存在草稿中的獎勵' }],
       activities: [],
     };
@@ -206,6 +207,14 @@ describe('Adventure form complete loading', () => {
     expect(component['classEntries']()).toEqual([{ className: 'Wizard', level: 3 }]);
     expect(component['gainedMagicItems']()).toEqual(saved.magicItems);
     expect(component['storyAwards']()).toEqual(saved.awards);
+
+    const legacyItem = { id: 'reward', itemName: 'Spellbook', rarity: 'RARE', itemCategory: 'WONDROUS_ITEM',
+      notes: '', requiresAttunement: true };
+    component['initialInput'] = { ...baseline, magicItems: [{ ...legacyItem, attunementClass: '能施法' }] };
+    vi.mocked(component['draft'].accept).mockReturnValue({ ...saved, magicItems: [legacyItem] });
+    component['restoreDraft']();
+    expect(component['gainedMagicItems']()).toEqual([{ ...legacyItem, attunementClass: '能施法' }]);
+    expect(api.updateWithDetails).not.toHaveBeenCalled();
   });
 
   it('ignores manual count and saves consumables without increasing permanent totals', () => {

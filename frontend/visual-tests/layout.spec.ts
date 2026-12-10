@@ -363,6 +363,21 @@ for (const theme of ['light', 'dark']) {
               await expect(host.getByRole('combobox', { name: '選擇倉庫排序依據' })).toHaveValue('createdAt');
             }
           }
+          if (screen.name === 'permanent' && !empty && width === 390) {
+            await host.getByRole('button', { name: '清除搜尋' }).click();
+            await host.getByRole('link', { name: /編輯物品/ }).first().click();
+            const form = page.locator('app-inventory-form');
+            const attunement = form.getByRole('checkbox', { name: /需同調/ });
+            const attunementClass = form.getByRole('textbox', { name: '同調條件' });
+            await expect(attunementClass).toBeVisible();
+            await attunementClass.fill('能施展至少一種法術');
+            await attunement.uncheck();
+            await expect(attunementClass).toBeHidden();
+            await attunement.check();
+            await expect(attunementClass).toHaveValue('能施展至少一種法術');
+            await page.goBack();
+            await expect(host).toBeVisible();
+          }
           expect(unexpected).toEqual([]);
         });
       }

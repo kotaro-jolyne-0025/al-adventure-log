@@ -48,6 +48,7 @@ export interface InventoryItem {
   rarity?: ItemRarity;
   itemCategory?: ItemCategory | null;
   requiresAttunement?: boolean;
+  attunementClass?: string | null;
   isSoulCoin?: boolean;
   quantity: number;
   acquisitionSource?: AcquisitionSource | null;
@@ -66,6 +67,7 @@ export interface InventoryItemRequest extends WritePrecondition {
   rarity?: ItemRarity | null;
   itemCategory?: ItemCategory | null;
   requiresAttunement?: boolean;
+  attunementClass?: string | null;
   isSoulCoin?: boolean;
   quantity?: number;
   source?: string | null;

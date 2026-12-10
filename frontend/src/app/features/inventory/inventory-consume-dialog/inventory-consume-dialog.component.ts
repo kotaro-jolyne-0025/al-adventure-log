@@ -58,7 +58,7 @@ export interface InventoryConsumeDialogData {
           </mat-form-field>
         }
         <mat-form-field>
-          <mat-label>使用冒險（選填）</mat-label>
+          <mat-label>使用冒險</mat-label>
           <mat-select
             name="adventure"
             [(ngModel)]="usageId"
@@ -82,7 +82,7 @@ export interface InventoryConsumeDialogData {
           </button>
         }
         <mat-form-field>
-          <mat-label>備註（選填）</mat-label>
+          <mat-label>備註</mat-label>
           <textarea
             matInput
             name="notes"

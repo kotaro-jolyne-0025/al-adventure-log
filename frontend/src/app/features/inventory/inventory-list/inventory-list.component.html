@@ -88,7 +88,7 @@
         @if (item.requiresAttunement) {
         <span class="attunement-pill">
           <svg lucideInfinity [size]="12"></svg>
-          需同調
+          <span>需同調@if (item.attunementClass) {（{{ item.attunementClass }}）}</span>
         </span>
         }
       </div>

@@ -462,6 +462,8 @@ Google ID token 依 Google 官方 `GoogleIdTokenVerifier`／`GooglePublicKeysMan
 
 *註：`requiresAttunement`（是否需同調）僅適用於永久性魔法物品（`itemType = PERMANENT`），型別為布林值，預設為 `false`。*
 
+永久性魔法物品勾選「需同調」後，可用 `attunementClass` 記錄職業、特性或其他同調條件。留空代表一般同調。倉庫與冒險詳情顯示已填條件，冒險草稿保留原始輸入。消耗品隱藏同調區塊。
+
 ---
 
 ### 3.6 統一錯誤回應格式

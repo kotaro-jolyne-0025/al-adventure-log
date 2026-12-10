@@ -400,6 +400,9 @@ a.navigation-card {
 .attunement-pill {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   gap: 3px;
   padding: 2px 7px;
   border-radius: var(--radius-full);
