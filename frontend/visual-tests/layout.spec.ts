@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { version } from '../package.json';
 
 const date = '2026-11-12T00:00:00Z';
 const character = {
@@ -53,7 +54,10 @@ for (const theme of ['light', 'dark']) {
           page.on('pageerror', error => unexpected.push(error.message));
           await page.setViewportSize({ width, height: phoneReferenceHeights[width] ?? 900 });
           await page.clock.setFixedTime(new Date(date));
-          await page.addInitScript(theme => localStorage.setItem('dnd_theme', theme), theme);
+          await page.addInitScript(({ theme, version }) => {
+            localStorage.setItem('dnd_theme', theme);
+            localStorage.setItem('dnd_version_highlights:' + version, 'shown');
+          }, { theme, version });
           // Bundle the application's font families so network/font updates cannot change baselines.
           await page.route('https://fonts.googleapis.com/**', async route => {
             const css = ['inter', 'noto-sans-tc'].flatMap(family => [400, 500, 600, 700].map(weight =>

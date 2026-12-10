@@ -100,6 +100,9 @@
 
 <ng-template #updateMenuItems>
   <div class="menu-version">目前版本 v{{ version }}</div>
+  @if (highlights?.length) {
+    <button mat-menu-item type="button" (click)="openVersionHighlights()">更新內容</button>
+  }
   <button mat-menu-item type="button" (click)="checkForUpdates()"
     [disabled]="!appUpdate.enabled || appUpdate.checking()">
     {{ appUpdate.checking() ? '檢查中…' : '檢查更新' }}
