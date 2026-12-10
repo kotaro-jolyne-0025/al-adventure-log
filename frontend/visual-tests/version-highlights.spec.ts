@@ -10,13 +10,16 @@ for (const [theme, width] of [['light', 320], ['dark', 1280]] as const) {
     await page.route('**/api/**', route => route.fulfill({ status: 401, json: {} }));
     await page.addInitScript(theme => localStorage.setItem('dnd_theme', theme), theme);
     await page.goto('/login');
-    const dialog = page.getByRole('dialog', { name: `v${version} 更新內容` });
+    const dialog = page.getByRole('dialog', { name: '更新內容' });
     await expect(page.locator('app-login')).toBeVisible();
     await expect(dialog).toHaveCount(0);
     expect(await page.evaluate(key => localStorage.getItem(key), `dnd_version_highlights:${version}`)).toBeNull();
 
     await page.getByRole('link', { name: '冒險紀錄表 Web版首頁' }).click();
-    await expect(dialog.getByRole('listitem')).toHaveText([...highlights!]);
+    await expect(dialog.getByText(`v${version}`, { exact: true })).toBeVisible();
+    const rows = dialog.getByRole('listitem');
+    await expect(rows.getByRole('heading')).toHaveText(highlights!.map(highlight => highlight.title));
+    await expect(rows.locator('p')).toHaveText(highlights!.map(highlight => highlight.description));
     await expect(dialog.getByRole('button', { name: '關閉' })).toBeFocused();
     const bounds = (await dialog.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -34,7 +37,7 @@ for (const [theme, width] of [['light', 320], ['dark', 1280]] as const) {
       const menu = tab.getByRole('button', { name: '更多選單' });
       await menu.click();
       await tab.getByRole('menuitem', { name: '更新內容' }).click();
-      const reopenedDialog = tab.getByRole('dialog', { name: `v${version} 更新內容` });
+      const reopenedDialog = tab.getByRole('dialog', { name: '更新內容' });
       await expect(reopenedDialog).toBeVisible();
       await reopenedDialog.getByRole('button', { name: '關閉' }).click();
       await expect(menu).toBeFocused();
