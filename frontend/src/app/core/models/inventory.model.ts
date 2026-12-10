@@ -7,11 +7,11 @@ export type AcquisitionSource = 'ADVENTURE' | 'DOWNTIME';
 export const ITEM_CATEGORIES: ItemCategory[] = ['ARMOR', 'POTION', 'RING', 'ROD', 'SCROLL', 'STAFF', 'WAND', 'WEAPON', 'WONDROUS_ITEM'];
 export const PERMANENT_ITEM_CATEGORIES = ITEM_CATEGORIES;
 export const ITEM_CATEGORY_LABELS: Record<ItemCategory, string> = {
-  ARMOR: '護甲', POTION: '藥水', RING: '戒指', ROD: '權杖', SCROLL: '捲軸', STAFF: '法杖', WAND: '魔杖', WEAPON: '武器', WONDROUS_ITEM: '奇物',
+  ARMOR: '護甲', POTION: '藥水', RING: '戒指', ROD: '權杖', SCROLL: '卷軸', STAFF: '法杖', WAND: '魔杖', WEAPON: '武器', WONDROUS_ITEM: '奇物',
 };
 export const ITEM_CATEGORY_OPTION_LABELS: Record<ItemCategory, string> = {
   ARMOR: '護甲 (Armor)', POTION: '藥水 (Potion)', RING: '戒指 (Ring)', ROD: '權杖 (Rod)',
-  SCROLL: '捲軸 (Scroll)', STAFF: '法杖 (Staff)', WAND: '魔杖 (Wand)',
+  SCROLL: '卷軸 (Scroll)', STAFF: '法杖 (Staff)', WAND: '魔杖 (Wand)',
   WEAPON: '武器 (Weapon)', WONDROUS_ITEM: '奇物 (Wondrous Item)',
 };
 
@@ -48,6 +48,7 @@ export interface InventoryItem {
   rarity?: ItemRarity;
   itemCategory?: ItemCategory | null;
   requiresAttunement?: boolean;
+  attunementClass?: string | null;
   isSoulCoin?: boolean;
   quantity: number;
   acquisitionSource?: AcquisitionSource | null;
@@ -66,6 +67,7 @@ export interface InventoryItemRequest extends WritePrecondition {
   rarity?: ItemRarity | null;
   itemCategory?: ItemCategory | null;
   requiresAttunement?: boolean;
+  attunementClass?: string | null;
   isSoulCoin?: boolean;
   quantity?: number;
   source?: string | null;

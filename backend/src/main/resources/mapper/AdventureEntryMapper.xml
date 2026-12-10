@@ -72,6 +72,7 @@
         child.data-&gt;&gt;'rarity' AS child_rarity,
         child.data-&gt;&gt;'item_category' AS child_item_category,
         (child.data-&gt;&gt;'requires_attunement')::boolean AS child_requires_attunement,
+        child.data-&gt;&gt;'attunement_class' AS child_attunement_class,
         (child.data-&gt;&gt;'is_soul_coin')::boolean AS child_is_soul_coin,
         (child.data-&gt;&gt;'quantity')::integer AS child_quantity,
         child.data-&gt;&gt;'acquisition_source' AS child_acquisition_source,

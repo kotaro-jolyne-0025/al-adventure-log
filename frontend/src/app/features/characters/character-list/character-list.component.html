@@ -69,9 +69,11 @@
           <div class="card-hero-layout">
             <!-- 左側大肖像 -->
             <div class="char-portrait-token">
-              @if (char.avatarUrl) {
-                <img [src]="char.avatarUrl" [alt]="char.characterName" class="char-avatar-img"
-                  loading="lazy" decoding="async" />
+              @if (char.avatarUrl; as avatarUrl) {
+                <app-avatar-preview class="card-independent-actions" [url]="avatarUrl"
+                  [name]="char.characterName" [initial]="getInitial(char.characterName)">
+                  <img [src]="avatarUrl" alt="" class="char-avatar-img" loading="lazy" decoding="async" />
+                </app-avatar-preview>
               } @else {
                 <div class="char-avatar-fallback">{{ getInitial(char.characterName) }}</div>
               }

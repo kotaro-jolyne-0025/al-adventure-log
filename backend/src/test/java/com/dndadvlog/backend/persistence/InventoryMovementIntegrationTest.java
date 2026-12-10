@@ -306,6 +306,63 @@ class InventoryMovementIntegrationTest {
         assertEquals("Sword",jdbc.queryForObject("SELECT item_name FROM adventure_gained_item WHERE id=?",String.class,gained.getId()));
     }
 
+    @Test void attunementClassRoundTripsWithoutChangingStockOrHistoricalCopies() {
+        var reward = new AdventureGainedItemRequest();
+        reward.setItemName("Spellbook");
+        reward.setItemType("PERMANENT");
+        reward.setRequiresAttunement(true);
+        reward.setAttunementClass(" Wizard ");
+        var gained = guard.mutate(MutationGuard.Resource.ENTRY, entry, user, time("adventure_entry", entry),
+                () -> adventures.createGainedItem(entry, reward, user));
+        UUID warehouse = jdbc.queryForObject("SELECT id FROM inventory_item WHERE adventure_gained_item_id=?",
+                UUID.class, gained.getId());
+        assertEquals("Wizard", adventures.getEntry(entry, user).getGainedItems().get(0).getAttunementClass());
+
+        var update = new InventoryItemRequest();
+        update.setItemName("Spellbook");
+        update.setItemType(InventoryItem.ItemType.PERMANENT);
+        update.setRequiresAttunement(true);
+        update.setAttunementClass("Cleric");
+        update.setSource("Usage");
+        var updated = guard.mutate(MutationGuard.Resource.ITEM, warehouse, user, time("inventory_item", warehouse),
+                () -> stock.updateItem(character, warehouse, update, user));
+        assertEquals("Cleric", updated.getAttunementClass());
+        assertEquals("Wizard", adventures.getEntry(entry, user).getGainedItems().get(0).getAttunementClass());
+
+        var omitted = new AdventureGainedItemRequest();
+        omitted.setItemName("Spellbook");
+        omitted.setItemType("PERMANENT");
+        omitted.setRequiresAttunement(true);
+        guard.mutate(MutationGuard.Resource.ENTRY, entry, user, time("adventure_entry", entry),
+                () -> adventures.updateGainedItem(entry, gained.getId(), omitted, user));
+        assertEquals("Cleric", jdbc.queryForObject("SELECT attunement_class FROM inventory_item WHERE id=?", String.class, warehouse));
+
+        reward.setAttunementClass(null);
+        guard.mutate(MutationGuard.Resource.ENTRY, entry, user, time("adventure_entry", entry),
+                () -> adventures.updateGainedItem(entry, gained.getId(), reward, user));
+        assertNull(adventures.getEntry(entry, user).getGainedItems().get(0).getAttunementClass());
+        assertNull(jdbc.queryForObject("SELECT attunement_class FROM inventory_item WHERE id=?", String.class, warehouse));
+        assertEquals(1, jdbc.queryForObject("SELECT quantity FROM inventory_item WHERE id=?", Integer.class, warehouse));
+        assertEquals("Usage", jdbc.queryForObject("SELECT source FROM inventory_item WHERE id=?", String.class, warehouse));
+
+        jdbc.update("DELETE FROM inventory_item WHERE id=?", warehouse);
+        reward.setAttunementClass("Spellcasting");
+        guard.mutate(MutationGuard.Resource.ENTRY, entry, user, time("adventure_entry", entry),
+                () -> adventures.updateGainedItem(entry, gained.getId(), reward, user));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM inventory_item WHERE adventure_gained_item_id=?",
+                Integer.class, gained.getId()));
+
+        UUID legacy = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO inventory_item(id, character_id, adventure_entry_id, item_name, item_type, quantity,
+                    requires_attunement, attunement_class)
+                VALUES (?, ?, ?, 'Spellbook', 'PERMANENT', 1, true, 'Cleric')
+                """, legacy, character, entry);
+        var backfilled = guard.mutate(MutationGuard.Resource.ENTRY, entry, user, time("adventure_entry", entry),
+                () -> adventures.updateGainedItem(entry, legacy, omitted, user));
+        assertEquals("Cleric", backfilled.getAttunementClass());
+    }
+
     @Test void legacySnapshotBackfillCannotChangeWarehouseType() {
         UUID legacy=UUID.randomUUID();
         jdbc.update("INSERT INTO inventory_item(id,character_id,adventure_entry_id,item_name,item_type,quantity) VALUES (?,?,?,'Legacy','PERMANENT',1)",legacy,character,entry);

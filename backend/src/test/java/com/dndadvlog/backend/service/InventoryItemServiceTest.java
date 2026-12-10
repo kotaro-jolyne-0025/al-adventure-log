@@ -41,6 +41,20 @@ class InventoryItemServiceTest {
     private final UUID snapshotId = UUID.randomUUID();
 
     @Test
+    void distinguishesAnOmittedAttunementClassFromAnExplicitClear() {
+        var permanent = InventoryItem.ItemType.PERMANENT;
+        assertEquals("Wizard", InventoryItemService.resolveAttunementClass(permanent, true, false, null, "Wizard"));
+        assertNull(InventoryItemService.resolveAttunementClass(permanent, true, true, null, "Wizard"));
+        assertNull(InventoryItemService.resolveAttunementClass(permanent, true, true, "  ", "Wizard"));
+        assertNull(InventoryItemService.resolveAttunementClass(permanent, false, false, null, "Wizard"));
+        assertEquals("Wizard, Cleric", InventoryItemService.resolveAttunementClass(permanent, true, true, " Wizard, Cleric ", null));
+        assertThrows(BusinessException.class, () ->
+                InventoryItemService.resolveAttunementClass(InventoryItem.ItemType.CONSUMABLE, true, true, "Wizard", null));
+        assertThrows(BusinessException.class, () ->
+                InventoryItemService.resolveAttunementClass(permanent, false, true, "Wizard", null));
+    }
+
+    @Test
     void rejectsAdventureNotOwnedByUserBeforeWriting() {
         InventoryItemRequest request = request();
         request.setAdventureEntryId(entryId);

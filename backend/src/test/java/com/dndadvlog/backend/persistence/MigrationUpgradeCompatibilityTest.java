@@ -49,8 +49,17 @@ class MigrationUpgradeCompatibilityTest {
                                                initial_classes_string, current_classes_string)
                     VALUES (?, ?, 'Upgrade fixture', 'CI player', 'Human', 'Fighter1', 'Fighter1')
                     """, characterId, userId);
+            UUID oldItemId = UUID.randomUUID();
+            jdbc.update("""
+                    INSERT INTO inventory_item (id, character_id, item_name, item_type, quantity, requires_attunement)
+                    VALUES (?, ?, 'Legacy attunement item', 'PERMANENT', 1, true)
+                    """, oldItemId, characterId);
 
             Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
+            jdbc.execute(Files.readString(Path.of("src/main/resources/db/migration/V32__add_item_attunement_class.sql")));
+            assertEquals(1, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM inventory_item WHERE id = ? AND requires_attunement AND attunement_class IS NULL
+                    """, Integer.class, oldItemId));
 
             assertEquals(0L, jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Long.class, userId));
             jdbc.execute(Files.readString(Path.of("src/main/resources/db/migration/V30__add_user_token_version.sql")));

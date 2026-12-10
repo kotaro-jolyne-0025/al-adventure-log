@@ -296,6 +296,7 @@ export class AdventureFormComponent implements OnInit, OnDestroy {
     rarity: ItemRarity | '';
     itemCategory: ItemCategory | '';
     requiresAttunement?: boolean;
+    attunementClass?: string | null;
     acquisitionSource?: 'ADVENTURE' | 'DOWNTIME' | null;
     needsDetails?: boolean;
     notes: string;
@@ -593,7 +594,12 @@ export class AdventureFormComponent implements OnInit, OnDestroy {
     this.catchupPrefillEdited.set(input.catchupPrefillEdited ?? input.catchup);
     this.rememberUnitemizedDowntime(input.form['downtimeDowntimeChange'], input.activities);
     this.classEntries.set(input.classes);
-    this.gainedMagicItems.set(input.magicItems as ReturnType<typeof this.gainedMagicItems>);
+    const baseItems = new Map(this.initialInput?.magicItems.map(item => [item.id, item]));
+    this.gainedMagicItems.set(input.magicItems.map(item =>
+      item.id && item.requiresAttunement && item.attunementClass === undefined
+        ? { ...item, attunementClass: baseItems.get(item.id)?.attunementClass }
+        : item
+    ) as ReturnType<typeof this.gainedMagicItems>);
     this.gainedConsumableItems.set(input.consumables as ReturnType<typeof this.gainedConsumableItems>);
     this.storyAwards.set(input.awards); this.downtimeActivities.set(input.activities);
     this.form.markAsDirty();
@@ -713,6 +719,7 @@ export class AdventureFormComponent implements OnInit, OnDestroy {
         rarity: (item.rarity ?? '') as ItemRarity | '',
         itemCategory: (item.itemCategory ?? '') as ItemCategory | '',
         requiresAttunement: Boolean(item.requiresAttunement),
+        attunementClass: item.attunementClass,
         acquisitionSource: item.acquisitionSource,
         needsDetails: item.needsDetails,
         notes: item.notes ?? '',
@@ -957,6 +964,10 @@ export class AdventureFormComponent implements OnInit, OnDestroy {
     );
   }
 
+  protected updateGainedItemAttunementClass(index: number, attunementClass: string): void {
+    this.gainedMagicItems.update(list => list.map((item, i) => i === index ? { ...item, attunementClass } : item));
+  }
+
   protected updateGainedItemNotes(index: number, notes: string): void {
     this.gainedMagicItems.update(list =>
       list.map((item, i) => i === index ? { ...item, notes } : item)
@@ -1106,6 +1117,9 @@ export class AdventureFormComponent implements OnInit, OnDestroy {
           rarity: item.rarity || null,
           itemCategory: item.itemCategory || null,
           requiresAttunement: Boolean(item.requiresAttunement),
+          attunementClass: item.requiresAttunement
+            ? item.attunementClass === undefined ? undefined : item.attunementClass?.trim() || null
+            : null,
           notes: item.notes.trim() || null,
         })),
         ...this.gainedConsumableItems().map(item => ({

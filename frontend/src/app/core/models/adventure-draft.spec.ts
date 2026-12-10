@@ -52,4 +52,11 @@ describe('Adventure draft adapter', () => {
     ).toBe(true);
     expect(isDraftInput({ form: {} })).toBe(false);
   });
+
+  it('keeps older draft baselines compatible with null attunement classes', () => {
+    const item = { id: 'reward', requiresAttunement: true };
+    const baseline = adventureBaseline({ gainedItems: [item] });
+    expect(adventureBaseline({ gainedItems: [{ ...item, attunementClass: null }] })).toBe(baseline);
+    expect(adventureBaseline({ gainedItems: [{ ...item, attunementClass: 'Wizard' }] })).not.toBe(baseline);
+  });
 });

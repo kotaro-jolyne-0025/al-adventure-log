@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Optional single item category
-系統 SHALL 為倉庫及冒險獲得物品提供選填的 `itemCategory`，每件物品最多一種，允許值為 `ARMOR`（護甲）、`POTION`（藥水）、`RING`（戒指）、`ROD`（權杖）、`SCROLL`（捲軸）、`STAFF`（法杖）、`WAND`（魔杖）、`WEAPON`（武器）、`WONDROUS_ITEM`（奇物）或 null。分類 SHALL 獨立於永久／消耗品類型、稀有度、同調與數量；所有九種選項 SHALL 對兩種物品類型開放。舊物品與自動建立的待補物品 SHALL 保持未指定，不依名稱猜測分類。
+系統 SHALL 為倉庫及冒險獲得物品提供選填的 `itemCategory`，每件物品最多一種，允許值為 `ARMOR`（護甲）、`POTION`（藥水）、`RING`（戒指）、`ROD`（權杖）、`SCROLL`（卷軸）、`STAFF`（法杖）、`WAND`（魔杖）、`WEAPON`（武器）、`WONDROUS_ITEM`（奇物）或 null。分類 SHALL 獨立於永久／消耗品類型、稀有度、同調與數量；所有九種選項 SHALL 對兩種物品類型開放。舊物品與自動建立的待補物品 SHALL 保持未指定，不依名稱猜測分類。
 
 #### Scenario: 保存分類
 - **WHEN** 玩家新增一件分類為護甲的永久物品並重新載入
@@ -22,7 +22,7 @@
 - **THEN** 回傳 400 並且不保存此次請求的任何異動
 
 ### Requirement: Item category dropdown and display
-倉庫新增／編輯、冒險新增／編輯中的永久物品與消耗品明細 SHALL 使用與稀有度一致的單選下拉選單，標示「類別」，依護甲 (Armor)、藥水 (Potion)、戒指 (Ring)、權杖 (Rod)、捲軸 (Scroll)、法杖 (Staff)、魔杖 (Wand)、武器 (Weapon)、奇物 (Wondrous Item) 順序提供雙語選項，並提供「未指定」清除選項。編輯時 SHALL 帶入已儲存值。倉庫清單與冒險詳情 SHALL 以中文顯示已指定分類，未指定者不顯示分類標籤。下拉選單 SHALL 支援鍵盤操作且在手機寬度不造成橫向溢出。
+倉庫新增／編輯、冒險新增／編輯中的永久物品與消耗品明細 SHALL 使用與稀有度一致的單選下拉選單，標示「類別」，依護甲 (Armor)、藥水 (Potion)、戒指 (Ring)、權杖 (Rod)、卷軸 (Scroll)、法杖 (Staff)、魔杖 (Wand)、武器 (Weapon)、奇物 (Wondrous Item) 順序提供雙語選項，並提供「未指定」清除選項。編輯時 SHALL 帶入已儲存值。倉庫清單與冒險詳情 SHALL 以中文顯示已指定分類，未指定者不顯示分類標籤。下拉選單 SHALL 支援鍵盤操作且在手機寬度不造成橫向溢出。
 
 #### Scenario: 切換單選
 - **WHEN** 玩家先選武器再選法杖

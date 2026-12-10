@@ -319,6 +319,7 @@ public class AdventureEntryService {
                 snapshot.setItemCategory(request.getItemCategory());
                 snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
                 snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+                snapshot.setAttunementClass(resolveAttunementClass(request, existingWarehouse.getAttunementClass()));
                 snapshot.setQuantity(request.getQuantity() != null ? request.getQuantity() : 1);
                 snapshot.setAcquisitionSource(request.getAcquisitionSource() != null ? request.getAcquisitionSource() : AcquisitionSource.ADVENTURE);
                 snapshot.setNeedsDetails(false);
@@ -335,6 +336,7 @@ public class AdventureEntryService {
                 existingWarehouse.setItemCategory(request.getItemCategory());
                 existingWarehouse.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
                 existingWarehouse.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+                existingWarehouse.setAttunementClass(snapshot.getAttunementClass());
                 existingWarehouse.setAcquisitionSource(snapshot.getAcquisitionSource());
                 existingWarehouse.setNeedsDetails(false);
                 existingWarehouse.setNotes(request.getNotes());
@@ -365,6 +367,7 @@ public class AdventureEntryService {
         snapshot.setItemCategory(request.getItemCategory());
         snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
         snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        snapshot.setAttunementClass(resolveAttunementClass(request, snapshot.getAttunementClass()));
         snapshot.setQuantity(newQty);
         if (request.getAcquisitionSource() != null) snapshot.setAcquisitionSource(request.getAcquisitionSource());
         if (snapshot.getAcquisitionSource() == null) snapshot.setAcquisitionSource(AcquisitionSource.ADVENTURE);
@@ -403,6 +406,7 @@ public class AdventureEntryService {
             warehouseItem.setItemCategory(request.getItemCategory());
             warehouseItem.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
             warehouseItem.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+            warehouseItem.setAttunementClass(resolveAttunementClass(request, warehouseItem.getAttunementClass()));
             warehouseItem.setAcquisitionSource(snapshot.getAcquisitionSource());
             warehouseItem.setNeedsDetails(snapshot.getNeedsDetails());
             warehouseItem.setNotes(request.getNotes());
@@ -430,6 +434,7 @@ public class AdventureEntryService {
             newItem.setItemCategory(request.getItemCategory());
             newItem.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
             newItem.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+            newItem.setAttunementClass(snapshot.getAttunementClass());
             newItem.setQuantity(delta);
             newItem.setAcquisitionSource(snapshot.getAcquisitionSource());
             newItem.setNeedsDetails(snapshot.getNeedsDetails());
@@ -605,6 +610,7 @@ public class AdventureEntryService {
         snapshot.setItemCategory(request.getItemCategory());
         snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
         snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        snapshot.setAttunementClass(resolveAttunementClass(request, null));
         snapshot.setQuantity(request.getQuantity() != null ? request.getQuantity() : 1);
         snapshot.setAcquisitionSource(acquisitionSource);
         snapshot.setNeedsDetails(needsDetails);
@@ -622,6 +628,7 @@ public class AdventureEntryService {
         warehouseItem.setItemCategory(snapshot.getItemCategory());
         warehouseItem.setIsSoulCoin(Boolean.TRUE.equals(snapshot.getIsSoulCoin()));
         warehouseItem.setRequiresAttunement(snapshot.getRequiresAttunement());
+        warehouseItem.setAttunementClass(snapshot.getAttunementClass());
         warehouseItem.setQuantity(snapshot.getQuantity());
         warehouseItem.setAcquisitionSource(acquisitionSource);
         warehouseItem.setNeedsDetails(needsDetails);
@@ -636,6 +643,11 @@ public class AdventureEntryService {
 
     private void reconcileMagicItemDetails(AdventureEntry entry) {
         refreshCurrentMagicItems(entry.getCharacterId());
+    }
+
+    private String resolveAttunementClass(AdventureGainedItemRequest request, String existing) {
+        return InventoryItemService.resolveAttunementClass(parseItemType(request.getItemType()),
+                request.getRequiresAttunement(), request.isAttunementClassSupplied(), request.getAttunementClass(), existing);
     }
 
     private void validateGainedItem(AdventureGainedItemRequest item) {
@@ -1133,6 +1145,7 @@ public class AdventureEntryService {
         response.setItemCategory(item.getItemCategory());
         response.setIsSoulCoin(Boolean.TRUE.equals(item.getIsSoulCoin()));
         response.setRequiresAttunement(item.getRequiresAttunement());
+        response.setAttunementClass(item.getAttunementClass());
         response.setQuantity(item.getQuantity());
         response.setAcquisitionSource(item.getAcquisitionSource());
         response.setNeedsDetails(item.getNeedsDetails());

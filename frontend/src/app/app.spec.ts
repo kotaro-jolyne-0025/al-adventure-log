@@ -184,7 +184,7 @@ describe('App', () => {
   it('reloads only after confirmation, with cancellation keeping the action available', async () => {
     const closed = new Subject<boolean | undefined>();
     const open = vi.fn(() => ({ afterClosed: () => closed }));
-    TestBed.overrideProvider(MatDialog, { useValue: { open } });
+    TestBed.overrideProvider(MatDialog, { useValue: { open, afterAllClosed: EMPTY } });
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     const reload = vi.spyOn(app.appUpdate, 'reload').mockImplementation(() => {});
@@ -212,7 +212,7 @@ describe('App', () => {
     const closed = new Subject<boolean | undefined>();
     const open = vi.fn(() => ({ afterClosed: () => closed }));
     const prepareReload = vi.fn().mockResolvedValue(false);
-    TestBed.overrideProvider(MatDialog, { useValue: { open } });
+    TestBed.overrideProvider(MatDialog, { useValue: { open, afterAllClosed: EMPTY } });
     TestBed.overrideProvider(DraftUpdateCoordinator, { useValue: { prepareReload } });
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;

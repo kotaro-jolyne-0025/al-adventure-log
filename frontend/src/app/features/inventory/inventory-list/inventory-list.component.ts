@@ -1,6 +1,7 @@
 import { ElementRef } from '@angular/core';
 import { InventoryHistoryComponent } from '../inventory-history/inventory-history.component';
 import { InventoryConsumeDialogComponent } from '../inventory-consume-dialog/inventory-consume-dialog.component';
+import { InventoryFilterDialogComponent, InventoryFilters } from './inventory-filter-dialog.component';
 import { CacheNoticeComponent } from '../../../shared/components/cache-notice/cache-notice.component';
 import { LocalReadCache, watchReadPage } from '../../../core/services/local-read-cache.service';
 import { LocalStore } from '../../../core/services/local-store.service';
@@ -23,7 +24,7 @@ import {
   InventoryItem,
   ItemType,
   ItemRarity,
-  ITEM_RARITY_LABELS,
+  ItemCategory,
   ITEM_CATEGORY_LABELS,
   RARITY_COLORS,
 } from '../../../core/models/inventory.model';
@@ -139,16 +140,10 @@ export class InventoryListComponent implements OnInit {
   protected readonly searchQuery = signal('');
   protected readonly selectedRarities = signal<Set<ItemRarity>>(new Set());
   protected readonly filterAttunementOnly = signal(false);
-  protected readonly filtersExpanded = signal(false);
+  protected readonly selectedCategories = signal<Set<ItemCategory>>(new Set());
+  protected readonly showAttunementFilter = computed(() => this.activeTab() === 0 && this.filterAttunementOnly());
   protected readonly activeFilterCount = computed(() =>
-    this.selectedRarities().size + (this.filterAttunementOnly() ? 1 : 0)
-  );
-
-  /** 是否有任何篩選條件啟用 */
-  protected readonly hasActiveFilters = computed(() =>
-    this.searchQuery().trim().length > 0 ||
-    this.selectedRarities().size > 0 ||
-    this.filterAttunementOnly()
+    this.selectedCategories().size + this.selectedRarities().size + (this.showAttunementFilter() ? 1 : 0)
   );
 
   /** 所有可選稀有度選項（順序固定） */
@@ -198,11 +193,15 @@ export class InventoryListComponent implements OnInit {
   private filterItems(items: InventoryItem[]): InventoryItem[] {
     const q = this.searchQuery().trim().toLowerCase();
     const rarities = this.selectedRarities();
+    const categories = this.selectedCategories();
     const attuneOnly = this.filterAttunementOnly();
     return items.filter(item => {
-      if (q && !(item.itemName.toLowerCase().includes(q) || (item.source ?? '').toLowerCase().includes(q))) return false;
+      const categoryLabel = item.itemCategory ? this.categoryLabels[item.itemCategory] : undefined;
+      if (q && !(item.itemName.toLowerCase().includes(q) ||
+        item.source?.toLowerCase().includes(q) || categoryLabel?.includes(q))) return false;
+      if (categories.size && (!item.itemCategory || !categories.has(item.itemCategory))) return false;
       if (rarities.size > 0 && item.rarity && !rarities.has(item.rarity)) return false;
-      if (attuneOnly && !item.requiresAttunement) return false;
+      if (attuneOnly && item.itemType === 'PERMANENT' && !item.requiresAttunement) return false;
       return true;
     });
   }
@@ -222,12 +221,34 @@ export class InventoryListComponent implements OnInit {
   protected readonly rawConsumableCount = computed(() => this.allItems().filter(i => i.itemType === 'CONSUMABLE' && i.quantity > 0).length);
 
 
-  readonly rarityLabels = ITEM_RARITY_LABELS;
   readonly categoryLabels = ITEM_CATEGORY_LABELS;
   readonly rarityColors = RARITY_COLORS;
 
-  protected isRaritySelected(rarity: ItemRarity): boolean {
-    return this.selectedRarities().has(rarity);
+  protected openFilters(): void {
+    const characterId = this.characterId;
+    this.dialog.open<InventoryFilterDialogComponent, unknown, InventoryFilters>(InventoryFilterDialogComponent, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 24px)',
+      autoFocus: 'dialog',
+      data: {
+        filters: {
+          categories: this.selectedCategories(),
+          rarities: this.selectedRarities(),
+          attunement: this.filterAttunementOnly(),
+        },
+        showAttunement: this.activeTab() === 0,
+        rarityOptions: this.RARITY_OPTIONS,
+      },
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(filters => {
+      if (!filters || this.characterId !== characterId || this.historyView()) return;
+      this.selectedCategories.set(filters.categories);
+      this.selectedRarities.set(filters.rarities);
+      this.filterAttunementOnly.set(filters.attunement);
+    });
+  }
+
+  protected removeCategory(category: ItemCategory): void {
+    this.selectedCategories.update(categories => new Set([...categories].filter(value => value !== category)));
   }
 
   protected toggleRarityFilter(rarity: ItemRarity): void {
@@ -244,6 +265,7 @@ export class InventoryListComponent implements OnInit {
 
   protected clearAllFilters(): void {
     this.searchQuery.set('');
+    this.selectedCategories.set(new Set());
     this.selectedRarities.set(new Set());
     this.filterAttunementOnly.set(false);
   }
@@ -297,7 +319,7 @@ export class InventoryListComponent implements OnInit {
     this.searchQuery.set('');
     this.selectedRarities.set(new Set());
     this.filterAttunementOnly.set(false);
-    this.filtersExpanded.set(false);
+    this.selectedCategories.set(new Set());
     this.listScrollY = 0;
     this.restoreListScroll = false;
     this.allItems.set([]);
@@ -497,7 +519,4 @@ export class InventoryListComponent implements OnInit {
     return item.rarity ? this.rarityColors[item.rarity] : 'var(--rarity-common)';
   }
 
-  protected getRarityLabel(item: InventoryItem): string {
-    return item.rarity ? this.rarityLabels[item.rarity] : '—';
-  }
 }

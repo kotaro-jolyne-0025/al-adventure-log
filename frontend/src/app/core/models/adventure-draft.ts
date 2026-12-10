@@ -17,6 +17,7 @@ export interface AdventureDraftInput {
     rarity: string;
     itemCategory: string;
     requiresAttunement?: boolean;
+    attunementClass?: string | null;
     acquisitionSource?: 'ADVENTURE' | 'DOWNTIME' | null;
     needsDetails?: boolean;
     notes: string;
@@ -67,7 +68,8 @@ export function adventureBaseline(value: unknown): string {
       return Object.fromEntries(
         Object.entries(item)
           .filter(([key, child]) =>
-            !['createdAt', 'updatedAt'].includes(key) && !(key === 'linkedCatchupCount' && child == null))
+            !['createdAt', 'updatedAt'].includes(key) &&
+            !(['linkedCatchupCount', 'attunementClass'].includes(key) && child == null))
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([key, child]) => [
             key,
@@ -101,6 +103,8 @@ export function isDraftInput(value: unknown): value is AdventureDraftInput {
     (input.linkedCatchup === undefined ||
       (typeof input.linkedCatchup === 'boolean' && Number.isFinite(input.catchupCount))) &&
     input.classes.every((item) => record(item) && typeof item.className === 'string') &&
+    input.magicItems.every(item => record(item) &&
+      (item.attunementClass == null || typeof item.attunementClass === 'string')) &&
     [...input.magicItems, ...input.consumables].every(
       (item) => record(item) && typeof item.itemName === 'string' && typeof item.notes === 'string',
     ) &&
@@ -140,7 +144,7 @@ export function draftText(input: unknown): string {
   rows.push('\n永久性魔法物品');
   input.magicItems.forEach((item, i) =>
     rows.push(
-      `${i + 1}. ${value(item.itemName)}｜${rarity[item.rarity] ?? value(item.rarity)}｜${category[item.itemCategory] ?? value(item.itemCategory)}｜同調：${item.requiresAttunement ? '是' : '否'}｜${item.acquisitionSource === 'DOWNTIME' ? '休整期獲得' : '冒險獲得'}\n備註：${value(item.notes)}`,
+      `${i + 1}. ${value(item.itemName)}｜${rarity[item.rarity] ?? value(item.rarity)}｜${category[item.itemCategory] ?? value(item.itemCategory)}｜同調：${item.requiresAttunement ? item.attunementClass || '是' : '否'}｜${item.acquisitionSource === 'DOWNTIME' ? '休整期獲得' : '冒險獲得'}\n備註：${value(item.notes)}`,
     ),
   );
   rows.push('\n消耗品');

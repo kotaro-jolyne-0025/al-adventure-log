@@ -4,7 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterOutlet, RouterLink, Router, NavigationStart, NavigationEnd, NavigationCancel, NavigationError, NavigationSkipped } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { filter, take } from 'rxjs';
+import { filter, fromEvent, take } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -13,6 +13,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppUpdateService } from './core/services/app-update.service';
+import { versionHighlights } from './core/config/version-highlights';
 import { siteLinks } from './core/config/site-links';
 import { version } from '../../package.json';
 import { AuthService } from './core/services/auth.service';
@@ -20,6 +21,7 @@ import { ThemeService } from './core/services/theme.service';
 import { ViewportService } from './core/services/viewport.service';
 import { AppInstallService } from './core/services/app-install.service';
 import { ConfirmDialogComponent } from './shared/components/confirm-dialog/confirm-dialog.component';
+import { VersionHighlightsDialogComponent } from './shared/components/version-highlights-dialog/version-highlights-dialog.component';
 import { DraftUpdateCoordinator } from './core/services/draft-update-coordinator.service';
 import { ConnectionStatus } from './core/services/connection-status.service';
 import type { CharacterShellComponent } from './features/characters/character-shell/character-shell.component';
@@ -88,6 +90,9 @@ export class App {
     failed: '無法更新資料，請重試。',
   };
   readonly version = version;
+  protected readonly highlights = versionHighlights[version];
+  private readonly highlightsKey = `dnd_version_highlights:${version}`;
+  private highlightsShown = false;
   private updateDialogOpen = false;
 
   readonly navigationPending = signal(false);
@@ -124,9 +129,12 @@ export class App {
           this.lastPath = path;
           afterNextRender(() => {
             document.getElementById('main-content')?.focus({ preventScroll: true });
+            this.maybeShowVersionHighlights();
           }, { injector: this.injector });
         }
       });
+    this.dialog.afterAllClosed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.maybeShowVersionHighlights());
+    fromEvent(document, 'visibilitychange').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.maybeShowVersionHighlights());
     this.router.events
       .pipe(filter((e): e is NavigationError => e instanceof NavigationError))
       .subscribe(event => {
@@ -159,6 +167,39 @@ export class App {
         duration: 3000, verticalPosition: 'top', horizontalPosition: 'right',
       });
     }
+  }
+
+  private maybeShowVersionHighlights(): void {
+    if (this.highlightsShown || !this.highlights?.length || !this.router.navigated || !this.lastPath || this.navigationPending()) return;
+    if (this.dialog.openDialogs.length || document.visibilityState === 'hidden') return;
+    // Browse routes are eligible. New routes must opt in before they can interrupt a player.
+    const browsePage = /^(?:\/|\/legal|\/characters(?:\/[^/]+\/(?:inventory|adventures(?:\/(?!new$)[^/]+)?))?)$/;
+    if (!browsePage.test(this.lastPath)) return;
+
+    const showIfNew = () => {
+      if (this.destroyRef.destroyed || this.highlightsShown || this.navigationPending() ||
+          this.dialog.openDialogs.length || !browsePage.test(this.lastPath) || document.visibilityState === 'hidden') return;
+      try {
+        if (localStorage.getItem(this.highlightsKey)) return;
+      } catch { /* The current page still tracks the notice when storage is unavailable. */ }
+      this.openVersionHighlights(false);
+    };
+    if (navigator.locks) void navigator.locks.request(this.highlightsKey, showIfNew).catch(showIfNew);
+    else showIfNew();
+  }
+
+  protected openVersionHighlights(fromMenu = true): void {
+    if (!this.highlights?.length || this.dialog.getDialogById('version-highlights')) return;
+    const trigger = fromMenu ? document.querySelector<HTMLButtonElement>(
+      this.authService.isAuthenticated() ? '.user-pill-btn' : '.more-menu-btn',
+    ) : null;
+    const ref = this.dialog.open(VersionHighlightsDialogComponent, {
+      id: 'version-highlights', width: '480px', maxWidth: '92vw',
+      data: { version, highlights: this.highlights }, restoreFocus: !fromMenu,
+    });
+    this.highlightsShown = true;
+    try { localStorage.setItem(this.highlightsKey, 'shown'); } catch { /* See maybeShowVersionHighlights. */ }
+    if (trigger) ref.afterClosed().pipe(take(1)).subscribe(() => trigger.focus());
   }
 
   private showUpdateNotice(): void {

@@ -23,6 +23,15 @@ public class AdventureGainedItemRequest {
     private String rarity;
     private InventoryItem.ItemCategory itemCategory;
     private Boolean requiresAttunement;
+    private String attunementClass;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean attunementClassSupplied;
+
+    @com.fasterxml.jackson.annotation.JsonSetter
+    public void setAttunementClass(String value) {
+        attunementClassSupplied = true;
+        attunementClass = value;
+    }
     private Boolean isSoulCoin;
     @Positive(message = "物品數量必須大於零")
     private Integer quantity;

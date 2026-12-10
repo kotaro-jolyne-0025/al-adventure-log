@@ -11,6 +11,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 
 import { MatDialog } from '@angular/material/dialog';
+import { AvatarPreviewComponent } from '../avatar-preview/avatar-preview.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -27,6 +28,7 @@ import { LucideUsers, LucidePenLine, LucideTrash2, LucidePlus, LucideUserPlus } 
   selector: 'app-character-list',
   standalone: true,
   imports: [
+    AvatarPreviewComponent,
     CacheNoticeComponent,
     ReadErrorComponent,
     RouterLink,
