@@ -12,16 +12,17 @@
   </div>
 
   <div class="form-card clean-card">
-    @if (isLoading()) { <p role="status">正在載入物品…</p> }
-    @if (loadError()) {
+    @if (isLoading()) {
+      <div class="read-skeleton skeleton-box" role="progressbar" aria-label="載入物品資料"></div>
+    } @else if (loadError()) {
       <app-read-error [message]="loadError()!" [pending]="isLoading()" [retryable]="retryable()"
         [returnTo]="['/characters', characterId, 'inventory']" (retry)="retryLoad()" />
-    }
+    } @else if (!isEditMode() || itemLoaded()) {
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
     <p class="sr-only" role="status">{{ isSaving() ? '正在儲存，請稍候。' : '' }}</p>
 
       <mat-form-field appearance="outline" class="full-width">
-        <mat-label>物品名稱 *</mat-label>
+        <mat-label>物品名稱</mat-label>
         <input matInput formControlName="itemName" />
         @if (form.get('itemName')?.hasError('required') && form.get('itemName')?.touched) {
           <mat-error>物品名稱為必填</mat-error>
@@ -30,7 +31,7 @@
 
       <div class="field-row">
         <mat-form-field appearance="outline" class="flex-1">
-          <mat-label>物品類型 *</mat-label>
+          <mat-label>物品類型</mat-label>
           @if (isEditMode()) {
             <input matInput [value]="form.get('itemType')?.value === 'PERMANENT' ? typeLabels['PERMANENT'] : typeLabels['CONSUMABLE']" readonly />
           } @else {
@@ -71,6 +72,12 @@
             需同調 (Requires Attunement)
           </mat-checkbox>
         </div>
+        @if (form.controls['requiresAttunement'].value) {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>同調條件</mat-label>
+            <input matInput formControlName="attunementClass" />
+          </mat-form-field>
+        }
       }
 
       @if (form.get('itemType')?.value === 'CONSUMABLE') {
@@ -88,7 +95,7 @@
         }
 
         <mat-form-field appearance="outline" class="flex-2">
-          <mat-label>取得來源（選填）</mat-label>
+          <mat-label>取得來源</mat-label>
           <input #sourceInput matInput formControlName="source" autocomplete="off"
             [matAutocomplete]="sourcePicker" #sourceTrigger="matAutocompleteTrigger"
             [matAutocompleteDisabled]="form.disabled || isSaving()" />
@@ -136,5 +143,6 @@
       </div>
 
     </form>
+    }
   </div>
 </div>

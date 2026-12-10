@@ -100,6 +100,9 @@
 
 <ng-template #updateMenuItems>
   <div class="menu-version">目前版本 v{{ version }}</div>
+  @if (highlights?.length) {
+    <button mat-menu-item type="button" (click)="openVersionHighlights()">更新內容</button>
+  }
   <button mat-menu-item type="button" (click)="checkForUpdates()"
     [disabled]="!appUpdate.enabled || appUpdate.checking()">
     {{ appUpdate.checking() ? '檢查中…' : '檢查更新' }}
@@ -121,4 +124,12 @@
 <main class="app-content" id="main-content" tabindex="-1" [attr.aria-busy]="navigationPending()">
   <router-outlet #mainOutlet="outlet" />
 </main>
+@let connectionState = connection.status();
+<div class="connection-status" [class.visible]="connectionState" [class.failed]="connectionState === 'failed'"
+  [style.--connection-nav-height.px]="toolbarCharacter(mainOutlet)?.bottomNavHeight()">
+  <span role="status">{{ connectionState ? connectionMessages[connectionState] : '' }}</span>
+  @if (connectionState === 'failed') {
+    <button type="button" mat-button (click)="connection.retry()">重試</button>
+  }
+</div>
 

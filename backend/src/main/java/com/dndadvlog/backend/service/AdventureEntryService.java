@@ -319,6 +319,7 @@ public class AdventureEntryService {
                 snapshot.setItemCategory(request.getItemCategory());
                 snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
                 snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+                snapshot.setAttunementClass(resolveAttunementClass(request, existingWarehouse.getAttunementClass()));
                 snapshot.setQuantity(request.getQuantity() != null ? request.getQuantity() : 1);
                 snapshot.setAcquisitionSource(request.getAcquisitionSource() != null ? request.getAcquisitionSource() : AcquisitionSource.ADVENTURE);
                 snapshot.setNeedsDetails(false);
@@ -335,6 +336,7 @@ public class AdventureEntryService {
                 existingWarehouse.setItemCategory(request.getItemCategory());
                 existingWarehouse.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
                 existingWarehouse.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+                existingWarehouse.setAttunementClass(snapshot.getAttunementClass());
                 existingWarehouse.setAcquisitionSource(snapshot.getAcquisitionSource());
                 existingWarehouse.setNeedsDetails(false);
                 existingWarehouse.setNotes(request.getNotes());
@@ -365,6 +367,7 @@ public class AdventureEntryService {
         snapshot.setItemCategory(request.getItemCategory());
         snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
         snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        snapshot.setAttunementClass(resolveAttunementClass(request, snapshot.getAttunementClass()));
         snapshot.setQuantity(newQty);
         if (request.getAcquisitionSource() != null) snapshot.setAcquisitionSource(request.getAcquisitionSource());
         if (snapshot.getAcquisitionSource() == null) snapshot.setAcquisitionSource(AcquisitionSource.ADVENTURE);
@@ -403,6 +406,7 @@ public class AdventureEntryService {
             warehouseItem.setItemCategory(request.getItemCategory());
             warehouseItem.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
             warehouseItem.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+            warehouseItem.setAttunementClass(resolveAttunementClass(request, warehouseItem.getAttunementClass()));
             warehouseItem.setAcquisitionSource(snapshot.getAcquisitionSource());
             warehouseItem.setNeedsDetails(snapshot.getNeedsDetails());
             warehouseItem.setNotes(request.getNotes());
@@ -430,6 +434,7 @@ public class AdventureEntryService {
             newItem.setItemCategory(request.getItemCategory());
             newItem.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
             newItem.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+            newItem.setAttunementClass(snapshot.getAttunementClass());
             newItem.setQuantity(delta);
             newItem.setAcquisitionSource(snapshot.getAcquisitionSource());
             newItem.setNeedsDetails(snapshot.getNeedsDetails());
@@ -605,6 +610,7 @@ public class AdventureEntryService {
         snapshot.setItemCategory(request.getItemCategory());
         snapshot.setIsSoulCoin(Boolean.TRUE.equals(request.getIsSoulCoin()));
         snapshot.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        snapshot.setAttunementClass(resolveAttunementClass(request, null));
         snapshot.setQuantity(request.getQuantity() != null ? request.getQuantity() : 1);
         snapshot.setAcquisitionSource(acquisitionSource);
         snapshot.setNeedsDetails(needsDetails);
@@ -622,6 +628,7 @@ public class AdventureEntryService {
         warehouseItem.setItemCategory(snapshot.getItemCategory());
         warehouseItem.setIsSoulCoin(Boolean.TRUE.equals(snapshot.getIsSoulCoin()));
         warehouseItem.setRequiresAttunement(snapshot.getRequiresAttunement());
+        warehouseItem.setAttunementClass(snapshot.getAttunementClass());
         warehouseItem.setQuantity(snapshot.getQuantity());
         warehouseItem.setAcquisitionSource(acquisitionSource);
         warehouseItem.setNeedsDetails(needsDetails);
@@ -636,6 +643,11 @@ public class AdventureEntryService {
 
     private void reconcileMagicItemDetails(AdventureEntry entry) {
         refreshCurrentMagicItems(entry.getCharacterId());
+    }
+
+    private String resolveAttunementClass(AdventureGainedItemRequest request, String existing) {
+        return InventoryItemService.resolveAttunementClass(parseItemType(request.getItemType()),
+                request.getRequiresAttunement(), request.isAttunementClassSupplied(), request.getAttunementClass(), existing);
     }
 
     private void validateGainedItem(AdventureGainedItemRequest item) {
@@ -752,6 +764,7 @@ public class AdventureEntryService {
 
     private boolean hasLedgerInput(AdventureEntryRequest request) {
         return request.getLevelChange() != null
+                || request.getLinkedCatchupCount() != null
                 || request.getClassChanges() != null
                 || request.getGoldChange() != null
                 || request.getGoldDowntimeChange() != null
@@ -776,6 +789,23 @@ public class AdventureEntryService {
                 ? previous.getEndingLevel()
                 : parseTotalLevelFromClassesString(startingClasses);
         int levelChange = orZero(request.getLevelChange());
+        BigDecimal requestedCatchup = request.getLinkedCatchupCount();
+        Integer catchupCount = null;
+        if (requestedCatchup != null) {
+            if (requestedCatchup.stripTrailingZeros().scale() > 0
+                    || requestedCatchup.signum() < 0
+                    || requestedCatchup.compareTo(BigDecimal.valueOf(19)) > 0) {
+                throw new BusinessException("請求內容包含無效或不允許的欄位");
+            }
+            catchupCount = requestedCatchup.intValueExact();
+            if (levelChange < catchupCount || levelChange > catchupCount + 1) {
+                throw new BusinessException("請求內容包含無效或不允許的欄位");
+            }
+        } else if (entry.getStartingLevel() != null && entry.getEndingLevel() != null
+                && entry.getEndingLevel() - entry.getStartingLevel() == levelChange) {
+            catchupCount = entry.getCatchupCount();
+        }
+        entry.setCatchupCount(catchupCount);
 
         Map<String, Integer> endingClasses = parseClasses(startingClasses);
         List<ClassLevelChangeRequest> classChanges = request.getClassChanges() != null
@@ -809,9 +839,13 @@ public class AdventureEntryService {
 
         entry.setStartingDowntime(previous != null ? orZero(previous.getDowntimeTotal()) : orZero(character.getInitialDowntime()));
         entry.setDowntimeChange(orZero(request.getDowntimeChange()));
-        entry.setDowntimeDowntimeChange(orZero(request.getDowntimeDowntimeChange()));
-        entry.setDowntimeTotal(entry.getStartingDowntime()
-                + entry.getDowntimeChange() + entry.getDowntimeDowntimeChange());
+        int downtimeActivityChange = orZero(request.getDowntimeDowntimeChange());
+        long downtimeTotal = (long) entry.getStartingDowntime() + entry.getDowntimeChange() + downtimeActivityChange;
+        if (downtimeTotal < 0 || downtimeTotal > Integer.MAX_VALUE) {
+            throw new BusinessException(downtimeTotal < 0 ? "休整期天數初始值及合計不得為負數" : "請求內容包含無效或不允許的欄位");
+        }
+        entry.setDowntimeDowntimeChange(downtimeActivityChange);
+        entry.setDowntimeTotal((int) downtimeTotal);
 
         entry.setStartingMagicItems(previous != null ? orZero(previous.getMagicItemsTotal())
                 : inventoryItemMapper.sumUnlinkedPermanentQuantityByCharacterId(character.getId()));
@@ -1038,6 +1072,15 @@ public class AdventureEntryService {
         return response;
     }
 
+    private Integer savedCatchupCount(AdventureEntry entry) {
+        Integer count = entry.getCatchupCount();
+        if (count == null || count < 0 || count > 19 || entry.getStartingLevel() == null || entry.getEndingLevel() == null) {
+            return null;
+        }
+        int levels = entry.getEndingLevel() - entry.getStartingLevel();
+        return levels == count || levels == count + 1 ? count : null;
+    }
+
     private AdventureEntryResponse toResponse(AdventureEntry entry) {
         AdventureEntryResponse response = new AdventureEntryResponse();
         response.setId(entry.getId());
@@ -1048,6 +1091,7 @@ public class AdventureEntryService {
         response.setDmName(entry.getDmName());
         response.setStartingLevel(entry.getStartingLevel());
         response.setEndingLevel(entry.getEndingLevel());
+        response.setLinkedCatchupCount(savedCatchupCount(entry));
         response.setStartingGold(entry.getStartingGold());
         response.setGoldChange(entry.getGoldChange());
         response.setGoldDowntimeChange(entry.getGoldDowntimeChange());
@@ -1101,6 +1145,7 @@ public class AdventureEntryService {
         response.setItemCategory(item.getItemCategory());
         response.setIsSoulCoin(Boolean.TRUE.equals(item.getIsSoulCoin()));
         response.setRequiresAttunement(item.getRequiresAttunement());
+        response.setAttunementClass(item.getAttunementClass());
         response.setQuantity(item.getQuantity());
         response.setAcquisitionSource(item.getAcquisitionSource());
         response.setNeedsDetails(item.getNeedsDetails());

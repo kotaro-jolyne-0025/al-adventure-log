@@ -66,6 +66,8 @@ body.theme-light {
   --scrollbar-thumb: #cbd5e1;
 
   --character-page-max-width: 1080px;
+  --connection-status-surface: #242426;
+  --connection-status-text: #fff;
 
   // Safe Area Insets (for mobile notches & gesture bars)
   --safe-area-top: env(safe-area-inset-top, 0px);
@@ -179,6 +181,23 @@ body.theme-dark {
       density: 0,
     )
   );
+}
+
+app-inventory-list .inventory-sub-tabs {
+  @include mat.tabs-overrides((
+    container-height: 64px,
+    label-text-size: 0.875rem,
+    label-text-weight: 500,
+    active-indicator-height: 3px,
+    active-indicator-shape: 3px 3px 0 0,
+    active-label-text-color: var(--mat-sys-primary),
+    active-focus-label-text-color: var(--mat-sys-primary),
+    active-hover-label-text-color: var(--mat-sys-primary),
+    inactive-label-text-color: var(--mat-sys-on-surface-variant),
+    inactive-focus-label-text-color: var(--mat-sys-on-surface-variant),
+    inactive-hover-label-text-color: var(--mat-sys-on-surface-variant),
+    divider-color: var(--mat-sys-outline-variant),
+  ));
 }
 
 body {
@@ -310,6 +329,7 @@ a.navigation-card {
     outline-offset: 2px;
   }
 
+  .search-bar:has(.search-input:focus-visible),
   .select-section:has(.invisible-native-select:focus-visible),
   .capsule-section.button-section:focus-visible,
   .search-clear-btn:focus-visible {
@@ -380,6 +400,9 @@ a.navigation-card {
 .attunement-pill {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   gap: 3px;
   padding: 2px 7px;
   border-radius: var(--radius-full);
@@ -426,6 +449,13 @@ a.navigation-card {
   background-color: var(--bg-surface-elevated);
   border-radius: var(--radius-sm);
   animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.read-skeleton {
+  block-size: 72px;
+  max-inline-size: var(--character-page-max-width);
+  margin: 12px auto;
+  width: calc(100% - 24px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -811,7 +841,7 @@ svg.icon-block {
   }
 }
 
-:is(app-inventory-list, app-adventure-form) :is(.mobile-filter-toggle, .mobile-section-toggle) {
+app-adventure-form .mobile-section-toggle {
   display: none;
 }
 
@@ -835,11 +865,6 @@ app-inventory-list .filter-search-row {
     .filter-panel .search-clear-btn {
       width: 44px;
       height: 44px;
-    }
-
-    .mobile-filter-toggle {
-      max-width: 50%;
-      border-radius: var(--radius-full);
     }
 
     .filter-chip,
@@ -904,7 +929,7 @@ app-inventory-list .filter-search-row {
     }
   }
 
-  :is(app-inventory-list, app-adventure-form) :is(.mobile-filter-toggle, .mobile-section-toggle) {
+  app-adventure-form .mobile-section-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -925,7 +950,6 @@ app-inventory-list .filter-search-row {
     }
   }
 
-  app-inventory-list .filter-chips-row.mobile-filter-collapsed,
   app-adventure-form :is(.gained-items-list, mat-card-content).mobile-section-collapsed {
     display: none;
   }

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { version } from '../package.json';
 
 const date = '2026-11-12T00:00:00Z';
 const character = {
@@ -34,18 +35,29 @@ const screens = [
     ({ name, path: `/characters/${character.id}/inventory`, host: 'app-inventory-list' })),
 ];
 
+const phoneReferenceHeights: Partial<Record<number, number>> = {
+  402: 874, // iPhone 18 Pro / iPhone 17
+  412: 891, // Galaxy S26 Ultra reference viewport
+};
+const mobileSweepWidths = [...Array.from({ length: 15 }, (_, i) => 320 + i * 20), 359, 599, 601]
+  .sort((a, b) => a - b);
+
 for (const theme of ['light', 'dark']) {
   for (const empty of [false, true]) {
-    for (const width of empty ? [390, 1440] : [320, 360, 390, 600, 601, 768, 769, 1280, 1440]) {
+    for (const width of empty ? [390, 1440] : [320, 360, 390, 402, 412, 600, 601, 768, 769, 1280, 1440]) {
       for (const screen of screens) {
-        if (!['characters', 'adventures', 'permanent', 'consumable', 'movement-history'].includes(screen.name)
-          && (empty || ![390, 1440].includes(width))) continue;
+        const isList = ['characters', 'adventures', 'permanent', 'consumable', 'movement-history'].includes(screen.name);
+        const coversFlow = [390, 1440].includes(width) || (phoneReferenceHeights[width] && screen.name === 'item-edit');
+        if (!isList && (empty || !coversFlow)) continue;
         test(`${screen.name}-${theme}-${width}-${empty ? 'empty' : 'populated'}`, async ({ page }) => {
           const unexpected: string[] = [];
           page.on('pageerror', error => unexpected.push(error.message));
-          await page.setViewportSize({ width, height: 900 });
+          await page.setViewportSize({ width, height: phoneReferenceHeights[width] ?? 900 });
           await page.clock.setFixedTime(new Date(date));
-          await page.addInitScript(theme => localStorage.setItem('dnd_theme', theme), theme);
+          await page.addInitScript(({ theme, version }) => {
+            localStorage.setItem('dnd_theme', theme);
+            localStorage.setItem('dnd_version_highlights:' + version, 'shown');
+          }, { theme, version });
           // Bundle the application's font families so network/font updates cannot change baselines.
           await page.route('https://fonts.googleapis.com/**', async route => {
             const css = ['inter', 'noto-sans-tc'].flatMap(family => [400, 500, 600, 700].map(weight =>
@@ -166,14 +178,29 @@ for (const theme of ['light', 'dark']) {
           }
           if (screen.name === 'item-edit') {
             await page.getByRole('link', { name: /編輯物品/ }).first().click();
-            await expect(page.locator('app-inventory-form')).toBeVisible();
+            await expect(page.locator('app-inventory-form form')).toBeVisible();
             await expect(page.locator('.character-bottom-nav, .character-top-nav')).toHaveCount(0);
+            // The originating click can land over a different field after navigation.
+            await page.mouse.move(0, 0);
           }
           await page.evaluate(() => document.fonts.ready);
           expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans TC"', '冒險紀錄'))).toBe(true);
           await expect(page.locator('app-read-error')).toHaveCount(0);
           await expect(page.locator('body')).toHaveClass(new RegExp(`theme-${theme}`));
           expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
+          if (screen.name === 'permanent' && (width === 390 || phoneReferenceHeights[width]) && !empty) {
+            const sameLine = await host.locator('.inventory-tab-label').first().evaluate(label => {
+              const count = label.querySelector('.inventory-tab-count') as HTMLElement;
+              const original = count.textContent;
+              count.textContent = '（16）';
+              const text = document.createRange();
+              text.selectNodeContents(label.firstChild!);
+              const aligned = Math.abs(text.getBoundingClientRect().top - count.getBoundingClientRect().top) <= 2;
+              count.textContent = original;
+              return aligned;
+            });
+            expect(sameLine).toBe(true);
+          }
           const capsule = host.locator('.sort-toolbar-capsule:visible');
           if (await capsule.count()) {
             const box = await capsule.boundingBox();
@@ -213,6 +240,182 @@ for (const theme of ['light', 'dark']) {
             await expect(capsule).toHaveScreenshot('sort.png');
           }
           await expect(page).toHaveScreenshot('page.png', { fullPage: true });
+          if (!empty && [320, 402, 412, 600, 601, 1440].includes(width) &&
+              ['adventures', 'permanent', 'consumable'].includes(screen.name)) {
+            const bar = host.locator('.search-bar:visible');
+            const bounds = await bar.boundingBox();
+            const sortBounds = await capsule.boundingBox();
+            await bar.locator('.search-input').focus();
+            await expect(bar).toHaveCSS('outline-style', 'solid');
+            const outlineBleed = await bar.evaluate(element => {
+              const style = getComputedStyle(element);
+              return parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+            });
+            expect(outlineBleed).toBeLessThanOrEqual(0);
+            expect(await bar.boundingBox()).toEqual(bounds);
+            expect(await capsule.boundingBox()).toEqual(sortBounds);
+          }
+          if (!empty && width === 390 && ['adventures', 'permanent', 'consumable'].includes(screen.name)) {
+            const container = host.locator(screen.name === 'adventures' ? '.list-tools' : '.filter-panel:visible');
+            const search = host.locator('.search-input:visible');
+            await search.focus();
+            for (const sampleWidth of mobileSweepWidths) {
+              await test.step(`寬度掃描 ${sampleWidth}px`, async () => {
+                await page.setViewportSize({ width: sampleWidth, height: 900 });
+                const isCompact = sampleWidth <= 600;
+                const nav = page.locator(isCompact ? '.character-bottom-nav' : '.character-top-nav');
+                await expect(nav.locator('[aria-current="page"]')).toBeVisible();
+                await expect(search).toBeFocused();
+                expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
+                const sortBox = (await capsule.boundingBox())!;
+                const searchBox = (await host.locator('.search-bar:visible').boundingBox())!;
+                for (const box of [searchBox, sortBox]) {
+                  expect(box.x).toBeGreaterThanOrEqual(0);
+                  expect(box.x + box.width).toBeLessThanOrEqual(sampleWidth + 2);
+                }
+                if (isCompact) {
+                  const bounds = (await container.boundingBox())!;
+                  expect(Math.abs(sortBox.x - bounds.x)).toBeLessThanOrEqual(2);
+                  expect(Math.abs(sortBox.x + sortBox.width - bounds.x - bounds.width)).toBeLessThanOrEqual(2);
+                  expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(sortBox.y);
+                }
+              });
+            }
+          }
+          if (screen.name === 'permanent' && !empty &&
+              [320, 360, 390, 600, 601, 1440].includes(width)) {
+            const tablist = host.getByRole('tablist', { name: '倉庫分類' });
+            const tabs = tablist.getByRole('tab');
+            const first = tabs.nth(0);
+            const second = tabs.nth(1);
+            await page.setViewportSize({ width: width === 390 ? 430 : width, height: 900 });
+            responses[`/api/characters/${character.id}/inventory`] = [
+              ...items, ...Array.from({ length: 121 }, (_, index) => ({ ...items[0], id: `extra-${index}` })),
+            ];
+            await page.reload();
+            await expect(first).toHaveAccessibleName(/永久性魔法物品.*123/);
+            const [left, right, row] = await Promise.all([
+              first.boundingBox(), second.boundingBox(), tablist.boundingBox(),
+            ]);
+            expect(left!.width).toBeCloseTo(row!.width / 2, 0);
+            expect(right!.width).toBeCloseTo(left!.width, 0);
+            expect(left!.height).toBe(right!.height);
+            expect(left!.height).toBeGreaterThanOrEqual(64);
+            await expect(first.locator('svg')).toHaveCSS('width', '24px');
+            const underline = first.locator('.mdc-tab-indicator__content--underline');
+            await expect(underline).toHaveCSS('border-top-width', '3px');
+            const [indicator, label] = await Promise.all([
+              underline.boundingBox(), first.locator('.inventory-tab-label').boundingBox(),
+            ]);
+            expect(indicator!.width).toBeCloseTo(label!.width, 0);
+            expect(indicator!.x + indicator!.width / 2).toBeCloseTo(left!.x + left!.width / 2, 0);
+            expect(await tablist.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+            await expect(host.locator('.mat-mdc-tab-header-pagination:visible')).toHaveCount(0);
+            await first.focus();
+            await page.keyboard.press('ArrowRight');
+            await expect(second).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(second).toHaveAttribute('aria-selected', 'true');
+            await first.click();
+            await expect(first).toHaveAttribute('aria-selected', 'true');
+            if (width === 320) {
+              await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+              expect((await first.boundingBox())!.height).toBeGreaterThan(64);
+              expect((await first.boundingBox())!.height).toBe((await second.boundingBox())!.height);
+              expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+                .toBeLessThanOrEqual(2);
+            }
+            if (width === 320 || width === 1440) {
+              const trigger = host.getByRole('button', { name: '篩選', exact: true });
+              await trigger.click();
+              const dialog = page.getByRole('dialog', { name: '篩選倉庫' });
+              await expect(dialog.getByRole('checkbox')).toHaveCount(16);
+              const box = (await dialog.boundingBox())!;
+              expect(box.x).toBeGreaterThanOrEqual(0);
+              expect(box.x + box.width).toBeLessThanOrEqual(width);
+              const content = dialog.locator('mat-dialog-content');
+              expect(await content.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+              await dialog.getByRole('button', { name: '取消' }).click();
+              await expect(trigger).toBeFocused();
+            }
+            if (width === 390) {
+              const trigger = host.getByRole('button', { name: /^篩選/ });
+              await trigger.focus();
+              await page.keyboard.press('Enter');
+              const dialog = page.getByRole('dialog', { name: '篩選倉庫' });
+              const rarity = dialog.getByRole('checkbox', { name: '非普通 (Uncommon)', exact: true });
+              const scroll = dialog.getByRole('checkbox', { name: '卷軸 (Scroll)', exact: true });
+              await rarity.check();
+              await scroll.check();
+              await page.keyboard.press('Escape');
+              await expect(dialog).toBeHidden();
+              await expect(trigger).toBeFocused();
+              await trigger.click();
+              await expect(rarity).not.toBeChecked();
+              await expect(scroll).not.toBeChecked();
+              await rarity.check();
+              await scroll.check();
+              await dialog.getByRole('button', { name: '套用' }).click();
+              await expect(host.getByText('找不到符合的物品')).toBeVisible();
+              await host.getByRole('button', { name: '移除條件：卷軸' }).click();
+              await expect(host.getByText('找不到符合的物品')).toBeHidden();
+              await host.getByRole('combobox', { name: '選擇倉庫排序依據' }).selectOption('createdAt');
+              await host.getByRole('textbox', { name: '搜尋倉庫物品' }).fill('沒有這個物品');
+              await expect(host.getByText('找不到符合的物品')).toBeVisible();
+              await page.setViewportSize({ width: 601, height: 900 });
+              await expect(host.getByRole('button', { name: '移除條件：非普通' })).toBeVisible();
+              await expect(host.getByRole('combobox', { name: '選擇倉庫排序依據' })).toHaveValue('createdAt');
+            }
+          }
+          if (screen.name === 'permanent' && !empty && width === 390) {
+            await host.getByRole('button', { name: '清除搜尋' }).click();
+            await host.getByRole('link', { name: /編輯物品/ }).first().click();
+            const form = page.locator('app-inventory-form');
+            const attunement = form.getByRole('checkbox', { name: /需同調/ });
+            const attunementClass = form.getByRole('textbox', { name: '同調條件' });
+            await expect(attunementClass).toBeVisible();
+            await attunementClass.fill('能施展至少一種法術');
+            await attunement.uncheck();
+            await expect(attunementClass).toBeHidden();
+            await attunement.check();
+            await expect(attunementClass).toHaveValue('能施展至少一種法術');
+            await page.goBack();
+            await expect(host).toBeVisible();
+          }
+          if (screen.name === 'characters' && !empty && [320, 1440].includes(width)) {
+            const avatar = 'data:image/svg+xml,' + encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="navy"/></svg>'
+            );
+            const characterWithAvatar = { ...character, avatarUrl: avatar };
+            responses['/api/characters'] = [characterWithAvatar, { ...character, id: 'second', avatarUrl: '/missing-avatar.png' },
+              { ...character, id: 'third' }];
+            responses[`/api/characters/${character.id}`] = characterWithAvatar;
+            await page.route('**/missing-avatar.png', route => route.fulfill({ status: 404 }));
+            await page.reload();
+            const trigger = page.getByRole('button', { name: /^放大頭像/ });
+            await expect(trigger).toHaveCount(2);
+            await trigger.first().focus();
+            await page.keyboard.press('Enter');
+            const dialog = page.getByRole('dialog', { name: character.characterName });
+            const img = dialog.getByRole('img', { name: character.characterName });
+            await expect(img).toBeVisible();
+            const box = (await img.boundingBox())!;
+            expect(box.width).toBeLessThanOrEqual(300);
+            expect(box.width / box.height).toBeCloseTo(1.5, 1);
+            await page.keyboard.press('Escape');
+            await expect(dialog).toBeHidden();
+            await expect(trigger.first()).toBeFocused();
+            await trigger.nth(1).click();
+            await expect(dialog.getByRole('img')).toHaveCount(0);
+            await expect(dialog.locator('.fallback')).toBeVisible();
+            await dialog.getByRole('button', { name: '關閉' }).click();
+            await page.getByRole('link', { name: '查看角色：' + character.characterName }).first().click();
+            await expect(page).toHaveURL(/\/adventures$/);
+            await trigger.click();
+            await expect(img).toBeVisible();
+            await dialog.getByRole('button', { name: '關閉' }).click();
+            await expect(trigger).toBeFocused();
+          }
           expect(unexpected).toEqual([]);
         });
       }

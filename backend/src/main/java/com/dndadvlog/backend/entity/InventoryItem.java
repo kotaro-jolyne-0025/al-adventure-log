@@ -16,6 +16,7 @@ public class InventoryItem {
     private Rarity rarity;
     private ItemCategory itemCategory;
     private Boolean requiresAttunement;
+    private String attunementClass;
     private Boolean isSoulCoin;
     private Integer quantity;
     private AcquisitionSource acquisitionSource;
